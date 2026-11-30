@@ -224,7 +224,14 @@ const translations = {
     "Les dates suivent le calendrier connu ; vérifie le panneau de saison en jeu si ton serveur diffère.": "Les dates suivent le calendrier connu ; vérifie le panneau de saison en jeu si ton serveur diffère.",
     "EW non disponible pour ce héros": "EW non disponible pour ce héros",
     "Éveil non disponible pour ce héros": "Éveil non disponible pour ce héros",
-    "Prio.": "Prio."
+    "Prio.": "Prio.",
+    "Promotions SSR → UR sorties": "Promotions SSR → UR sorties",
+    "Promotion UR à partir de la saison ": "Promotion UR à partir de la saison ",
+    "Promotion UR déjà sortie": "Promotion UR déjà sortie",
+    "La promotion réelle dépend de l’événement, des 5 étoiles et du badge UR. Sélectionne UR uniquement si le héros a été promu en jeu.": "La promotion réelle dépend de l’événement, des 5 étoiles et du badge UR. Sélectionne UR uniquement si le héros a été promu en jeu.",
+    "La rareté enregistrée est conservée, mais la rareté d’origine est utilisée tant que la promotion n’est pas sortie.": "La rareté enregistrée est conservée, mais la rareté d’origine est utilisée tant que la promotion n’est pas sortie.",
+    "Rareté non disponible pour ce héros": "Rareté non disponible pour ce héros",
+    "Jour de sortie indicatif": "Jour de sortie indicatif"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -450,7 +457,14 @@ const translations = {
     "Les dates suivent le calendrier connu ; vérifie le panneau de saison en jeu si ton serveur diffère.": "Dates follow the known schedule; check your in-game season panel if your server differs.",
     "EW non disponible pour ce héros": "EW unavailable for this hero",
     "Éveil non disponible pour ce héros": "Awakening unavailable for this hero",
-    "Prio.": "Prio."
+    "Prio.": "Prio.",
+    "Promotions SSR → UR sorties": "Released SSR → UR promotions",
+    "Promotion UR à partir de la saison ": "UR promotion from season ",
+    "Promotion UR déjà sortie": "UR promotion already released",
+    "La promotion réelle dépend de l’événement, des 5 étoiles et du badge UR. Sélectionne UR uniquement si le héros a été promu en jeu.": "Actual promotion depends on the event, 5 stars and the UR badge. Select UR only if the hero has been promoted in game.",
+    "La rareté enregistrée est conservée, mais la rareté d’origine est utilisée tant que la promotion n’est pas sortie.": "The saved rarity is preserved, but the original rarity is used until the promotion is released.",
+    "Rareté non disponible pour ce héros": "Rarity unavailable for this hero",
+    "Jour de sortie indicatif": "Indicative release day"
   }
 };
 const languageKey="rain.hero.language.v1";
