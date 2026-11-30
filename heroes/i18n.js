@@ -174,7 +174,7 @@ const translations = {
     "Langue": "Langue",
     "Français": "Français",
     "English": "English",
-    "EW (Exclusive Weapon)": "EW (Exclusive Weapon)"
+    "EW (Exclusive Weapon)": "EW (Arme Exclusive)"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
