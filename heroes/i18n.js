@@ -231,7 +231,25 @@ const translations = {
     "La promotion réelle dépend de l’événement, des 5 étoiles et du badge UR. Sélectionne UR uniquement si le héros a été promu en jeu.": "La promotion réelle dépend de l’événement, des 5 étoiles et du badge UR. Sélectionne UR uniquement si le héros a été promu en jeu.",
     "La rareté enregistrée est conservée, mais la rareté d’origine est utilisée tant que la promotion n’est pas sortie.": "La rareté enregistrée est conservée, mais la rareté d’origine est utilisée tant que la promotion n’est pas sortie.",
     "Rareté non disponible pour ce héros": "Rareté non disponible pour ce héros",
-    "Jour de sortie indicatif": "Jour de sortie indicatif"
+    "Jour de sortie indicatif": "Jour de sortie indicatif",
+    "Progression recommandée par paliers": "Progression recommandée par paliers",
+    "Stratégie de progression": "Stratégie de progression",
+    "Paliers (recommandé)": "Paliers (recommandé)",
+    "Maximisation successive": "Maximisation successive",
+    "Ordre dans chaque palier": "Ordre dans chaque palier",
+    "T1 avant T2, puis T3. Tous les héros de chaque équipe passent par les paliers 10, 20, 25 et 30, avec une priorité réduite pour les autos défensives.": "T1 avant T2, puis T3. Tous les héros de chaque équipe passent par les paliers 10, 20, 25 et 30, avec une priorité réduite pour les autos défensives.",
+    "Sans EW : autos défensives à 10, puis 15 après le palier 25 et 20 après le palier 30. Au-delà, elles sont reportées après les équipes.": "Sans EW : autos défensives à 10, puis 15 après le palier 25 et 20 après le palier 30. Au-delà, elles sont reportées après les équipes.",
+    "Avec EW : compétences importantes jusqu’au plafond accessible. Autos défensives au-delà de 10 reportées jusqu’à ce que les compétences classiques des T2 et T3 atteignent 20 (ou leur objectif inférieur).": "Avec EW : compétences importantes jusqu’au plafond accessible. Autos défensives au-delà de 10 reportées jusqu’à ce que les compétences classiques des T2 et T3 atteignent 20 (ou leur objectif inférieur).",
+    "Les éveils débloqués sont traités en premier dans leur équipe. Les héros présents dans plusieurs équipes sont rattachés à la première. Les héros hors équipe passent après les équipes.": "Les éveils débloqués sont traités en premier dans leur équipe. Les héros présents dans plusieurs équipes sont rattachés à la première. Les héros hors équipe passent après les équipes.",
+    "Une étape non terminée faute de budget bloque les paliers suivants ; les autres améliorations abordables du même palier restent proposées.": "Une étape non terminée faute de budget bloque les paliers suivants ; les autres améliorations abordables du même palier restent proposées.",
+    "Palier": "Palier",
+    "Éveil prioritaire": "Éveil prioritaire",
+    "Compétences importantes": "Compétences importantes",
+    "Autos défensives": "Autos défensives",
+    "Hors escouade": "Hors escouade",
+    "Équipe": "Équipe",
+    "Priorités strictes : une compétence est montée jusqu’à son objectif avant la suivante, dans l’ordre choisi.": "Priorités strictes : une compétence est montée jusqu’à son objectif avant la suivante, dans l’ordre choisi.",
+    "Les objectifs saisis et les plafonds accessibles sont toujours respectés.": "Les objectifs saisis et les plafonds accessibles sont toujours respectés."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -464,7 +482,25 @@ const translations = {
     "La promotion réelle dépend de l’événement, des 5 étoiles et du badge UR. Sélectionne UR uniquement si le héros a été promu en jeu.": "Actual promotion depends on the event, 5 stars and the UR badge. Select UR only if the hero has been promoted in game.",
     "La rareté enregistrée est conservée, mais la rareté d’origine est utilisée tant que la promotion n’est pas sortie.": "The saved rarity is preserved, but the original rarity is used until the promotion is released.",
     "Rareté non disponible pour ce héros": "Rarity unavailable for this hero",
-    "Jour de sortie indicatif": "Indicative release day"
+    "Jour de sortie indicatif": "Indicative release day",
+    "Progression recommandée par paliers": "Recommended milestone progression",
+    "Stratégie de progression": "Progression strategy",
+    "Paliers (recommandé)": "Milestones (recommended)",
+    "Maximisation successive": "Sequential maximization",
+    "Ordre dans chaque palier": "Order within each milestone",
+    "T1 avant T2, puis T3. Tous les héros de chaque équipe passent par les paliers 10, 20, 25 et 30, avec une priorité réduite pour les autos défensives.": "T1 before T2, then T3. Each team's heroes follow milestones 10, 20, 25 and 30, with lower priority for defensive basic attacks.",
+    "Sans EW : autos défensives à 10, puis 15 après le palier 25 et 20 après le palier 30. Au-delà, elles sont reportées après les équipes.": "Without EW: defensive basic attacks to 10, then 15 after the 25 milestone and 20 after the 30 milestone. Further upgrades are deferred until after the teams.",
+    "Avec EW : compétences importantes jusqu’au plafond accessible. Autos défensives au-delà de 10 reportées jusqu’à ce que les compétences classiques des T2 et T3 atteignent 20 (ou leur objectif inférieur).": "With EW: important skills to the available cap. Defensive basic attacks above 10 are deferred until T2 and T3 standard skills reach 20 (or their lower target).",
+    "Les éveils débloqués sont traités en premier dans leur équipe. Les héros présents dans plusieurs équipes sont rattachés à la première. Les héros hors équipe passent après les équipes.": "Unlocked awakenings are handled first within their team. Heroes in multiple teams belong to the first one. Unassigned heroes follow the teams.",
+    "Une étape non terminée faute de budget bloque les paliers suivants ; les autres améliorations abordables du même palier restent proposées.": "An incomplete milestone due to budget blocks later milestones; other affordable upgrades in the same milestone are still proposed.",
+    "Palier": "Milestone",
+    "Éveil prioritaire": "Awakening first",
+    "Compétences importantes": "Important skills",
+    "Autos défensives": "Defensive basic attacks",
+    "Hors escouade": "Unassigned",
+    "Équipe": "Team",
+    "Priorités strictes : une compétence est montée jusqu’à son objectif avant la suivante, dans l’ordre choisi.": "Strict priorities: each skill is upgraded to its target before the next, in the chosen order.",
+    "Les objectifs saisis et les plafonds accessibles sont toujours respectés.": "Entered targets and available caps are always respected."
   }
 };
 const languageKey="rain.hero.language.v1";
