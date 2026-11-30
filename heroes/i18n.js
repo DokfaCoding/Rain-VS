@@ -200,7 +200,8 @@ const translations = {
     "Auto (défaut)": "Auto (défaut)",
     "P héros": "P héros",
     "P comp.": "P comp.",
-    "Les priorités ne changent ni les coûts ni les objectifs. P5 reste éligible aux dépenses.": "Les priorités ne changent ni les coûts ni les objectifs. P5 reste éligible aux dépenses."
+    "Les priorités ne changent ni les coûts ni les objectifs. P5 reste éligible aux dépenses.": "Les priorités ne changent ni les coûts ni les objectifs. P5 reste éligible aux dépenses.",
+    "Dès que l’éveil est débloqué (EW ≥ 20, même à 0 étoile), sa compétence passe en P1 par défaut, devant les autres compétences du héros. Les priorités personnalisées restent modifiables.": "Dès que l’éveil est débloqué (EW ≥ 20, même à 0 étoile), sa compétence passe en P1 par défaut, devant les autres compétences du héros. Les priorités personnalisées restent modifiables."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -402,7 +403,8 @@ const translations = {
     "Auto (défaut)": "Auto (default)",
     "P héros": "Hero P",
     "P comp.": "Skill P",
-    "Les priorités ne changent ni les coûts ni les objectifs. P5 reste éligible aux dépenses.": "Priorities do not change costs or targets. P5 remains eligible for spending."
+    "Les priorités ne changent ni les coûts ni les objectifs. P5 reste éligible aux dépenses.": "Priorities do not change costs or targets. P5 remains eligible for spending.",
+    "Dès que l’éveil est débloqué (EW ≥ 20, même à 0 étoile), sa compétence passe en P1 par défaut, devant les autres compétences du héros. Les priorités personnalisées restent modifiables.": "Once awakening is unlocked (EW ≥ 20, even at 0 stars), its skill becomes P1 by default, ahead of the hero's other skills. Custom priorities remain editable."
   }
 };
 const languageKey="rain.hero.language.v1";
