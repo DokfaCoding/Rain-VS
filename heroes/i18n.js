@@ -634,7 +634,17 @@ const translations = {
     "Fermer le choix du héros": "Fermer le choix du héros",
     "La faction sert de modèle de départ ; tu peux mélanger les héros.": "La faction sert de modèle de départ ; tu peux mélanger les héros.",
     "Emplacement": "Emplacement",
-    "Les places libres peuvent être complétées ensuite.": "Les places libres peuvent être complétées ensuite."
+    "Les places libres peuvent être complétées ensuite.": "Les places libres peuvent être complétées ensuite.",
+    "Choisis le nouveau héros": "Choisis le nouveau héros",
+    "Héros UR": "Héros UR",
+    "Héros SSR": "Héros SSR",
+    "Héros SR": "Héros SR",
+    "Appuie sur un portrait pour confirmer le remplacement.": "Appuie sur un portrait pour confirmer le remplacement.",
+    "Déjà dans cette équipe": "Déjà dans cette équipe",
+    "Héros actuel": "Héros actuel",
+    "Retirer le héros": "Retirer le héros",
+    "Promu": "Promu",
+    "Autres raretés": "Autres raretés"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1270,7 +1280,17 @@ const translations = {
     "Fermer le choix du héros": "Close hero picker",
     "La faction sert de modèle de départ ; tu peux mélanger les héros.": "Faction is a starting template; you can mix heroes.",
     "Emplacement": "Slot",
-    "Les places libres peuvent être complétées ensuite.": "Empty slots can be filled later."
+    "Les places libres peuvent être complétées ensuite.": "Empty slots can be filled later.",
+    "Choisis le nouveau héros": "Choose the new hero",
+    "Héros UR": "UR heroes",
+    "Héros SSR": "SSR heroes",
+    "Héros SR": "SR heroes",
+    "Appuie sur un portrait pour confirmer le remplacement.": "Tap a portrait to confirm the replacement.",
+    "Déjà dans cette équipe": "Already in this team",
+    "Héros actuel": "Current hero",
+    "Retirer le héros": "Remove hero",
+    "Promu": "Promoted",
+    "Autres raretés": "Other rarities"
   }
 };
 const languageKey="rain.hero.language.v1";
