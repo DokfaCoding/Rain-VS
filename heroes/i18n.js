@@ -541,7 +541,15 @@ const translations = {
     "Total EW (fragments)": "Total EW (fragments)",
     "Total éveil (fragments)": "Total éveil (fragments)",
     "Lecture complémentaire des chiffres du jeu : vérifie le niveau proposé.": "Lecture complémentaire des chiffres du jeu : vérifie le niveau proposé.",
-    "Deux lectures différentes : vérifie le niveau sur la capture.": "Deux lectures différentes : vérifie le niveau sur la capture."
+    "Deux lectures différentes : vérifie le niveau sur la capture.": "Deux lectures différentes : vérifie le niveau sur la capture.",
+    "Compétences au max": "Compétences au max",
+    "Modifier le grade": "Modifier le grade",
+    "Compétences actuelles maximisées selon les déblocages réels. Aucun stock n’est consommé.": "Compétences actuelles maximisées selon les déblocages réels. Aucun stock n’est consommé.",
+    "Renseigne le grade actuel avant de maximiser les compétences.": "Renseigne le grade actuel avant de maximiser les compétences.",
+    "Objectifs au plafond actuel": "Objectifs au plafond actuel",
+    "Objectifs au plafond futur": "Objectifs au plafond futur",
+    "Compétences actuelles": "Compétences actuelles",
+    "Fragments restants": "Fragments restants"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -796,7 +804,7 @@ const translations = {
     "Grade du héros": "Hero star grade",
     "Étoiles du héros": "Hero stars",
     "Sous-palier de l’étoile": "Star tier progress",
-    "Grade non renseigné": "Grade not specified",
+    "Grade non renseigné": "Unknown star grade",
     "Renseigne le grade réel pour appliquer son plafond. En attendant, l’ancien plafond est conservé.": "Enter the actual star grade to apply its cap. Until then, the previous cap is retained.",
     "Fragments investis": "Shards invested",
     "Fragments jusqu’à la prochaine étoile": "Shards to next star",
@@ -1084,7 +1092,15 @@ const translations = {
     "Total EW (fragments)": "Total EW shards",
     "Total éveil (fragments)": "Total awakening shards",
     "Lecture complémentaire des chiffres du jeu : vérifie le niveau proposé.": "Additional game-font reading: review the suggested level.",
-    "Deux lectures différentes : vérifie le niveau sur la capture.": "Two different readings: verify the level in the screenshot."
+    "Deux lectures différentes : vérifie le niveau sur la capture.": "Two different readings: verify the level in the screenshot.",
+    "Compétences au max": "Max current skills",
+    "Modifier le grade": "Edit star grade",
+    "Compétences actuelles maximisées selon les déblocages réels. Aucun stock n’est consommé.": "Current skills set to their unlocked maximums. No stock is consumed.",
+    "Renseigne le grade actuel avant de maximiser les compétences.": "Enter current star grade before maxing skills.",
+    "Objectifs au plafond actuel": "Targets to current cap",
+    "Objectifs au plafond futur": "Targets to future cap",
+    "Compétences actuelles": "Current skills",
+    "Fragments restants": "Remaining shards"
   }
 };
 const languageKey="rain.hero.language.v1";
