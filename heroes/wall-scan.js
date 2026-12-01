@@ -18,7 +18,15 @@ function detectRows(c){
 }
 function normalize(v){let mean=0;for(const x of v)mean+=x;mean/=v.length;let power=0;for(let j=0;j<v.length;j++){v[j]-=mean;power+=v[j]*v[j]}const n=Math.sqrt(power)||1;for(let j=0;j<v.length;j++)v[j]/=n;return v}
 async function templates(pack){const items=[];for(const [kind,group] of [["base",pack.portraits],...Object.entries(pack.variants||{})])for(const [id,url] of Object.entries(group)){try{const img=await load(url);const scales=[];for(const size of [14,16,18,20,22,24,27,30,34,38]){const c=canvas(size,size);c.getContext("2d").drawImage(img,0,0,size,size);scales.push({size,v:gray(c)})}items.push({id,kind,scales})}catch(e){}}return items}
-function match(c,x,y,refs){const q=normalize(gray(sample(c,x+25,y+9,51,40,W,H))),scores=[];for(const ref of refs){let best=-1;for(const {size:s,v} of ref.scales){for(let yy=0;yy<=s-H;yy++){for(let xx=0;xx<=s-W;xx++){let sum=0,sq=0,dot=0,n=0;for(let j=0;j<H;j++){let off=(yy+j)*s+xx;for(let k=0;k<W;k++){const a=v[off+k];sum+=a;sq+=a*a;dot+=a*q[n++]}}const den=Math.sqrt(Math.max(0,sq-sum*sum/N));if(den>1)best=Math.max(best,dot/den)}}}scores.push({id:ref.id,kind:ref.kind,score:best})}scores.sort((a,b)=>b.score-a.score);const best=scores[0],other=scores.find(s=>s.id!==best?.id),variant=scores.find(s=>s.id===best?.id&&s.kind!==best?.kind);const clear=best&&best.score>=.72&&best.score-(other?.score??0)>=.065;return {id:clear?best.id:"",candidate:best?.id||"",kind:clear&&best.score>=.86&&best.score-(variant?.score??0)>=.10?best.kind:"",score:Math.round((best?.score||0)*100),uncertain:!clear}}
+// Independently cropped wall reference for promoted Sarah; not an additional skin.
+const sarahWallReference=normalize(Float32Array.from([178,191,207,208,195,192,164,166,183,200,211,213,182,172,163,180,186,163,176,189,208,214,212,211,124,61,98,163,126,105,124,131,146,183,204,207,45,97,208,238,207,166,172,172,140,112,129,159,77,175,229,230,230,200,170,163,138,137,164,148,115,188,194,184,208,213,222,167,98,163,149,176,127,146,115,158,145,170,219,120,75,174,163,186,131,104,89,104,120,204,171,76,74,179,202,187,123,147,151,145,177,171,116,76,72,142,184,115,83,132,169,139,116,121,133,75,68,73,73,83]));
+function wallReferenceScore(q){let dot=0;for(let n=0;n<N;n++)dot+=q[n]*sarahWallReference[n];return dot}
+function match(c,x,y,refs){const q=normalize(gray(sample(c,x+25,y+9,51,40,W,H))),scores=[];for(const ref of refs){let best=-1;for(const {size:s,v} of ref.scales){for(let yy=0;yy<=s-H;yy++){for(let xx=0;xx<=s-W;xx++){let sum=0,sq=0,dot=0,n=0;for(let j=0;j<H;j++){let off=(yy+j)*s+xx;for(let k=0;k<W;k++){const a=v[off+k];sum+=a;sq+=a*a;dot+=a*q[n++]}}const den=Math.sqrt(Math.max(0,sq-sum*sum/N));if(den>1)best=Math.max(best,dot/den)}}}scores.push({id:ref.id,kind:ref.kind,score:best})}scores.sort((a,b)=>b.score-a.score);const best=scores[0],other=scores.find(s=>s.id!==best?.id),variant=scores.find(s=>s.id===best?.id&&s.kind!==best?.kind);const clear=best&&best.score>=.72&&best.score-(other?.score??0)>=.065;
+const sarahScore=wallReferenceScore(q),otherHero=scores.find(s=>s.id!=="sarah");
+// Only help an uncertain identification or confirm Sarah's promoted variant.
+// Never replace a confident identification of another hero.
+if((!clear||best.id==="sarah")&&sarahScore>=.90&&sarahScore-(otherHero?.score??0)>=.10)return {id:"sarah",candidate:"sarah",kind:"promoted",score:Math.round(sarahScore*100),uncertain:false};
+return {id:clear?best.id:"",candidate:best?.id||"",kind:clear&&best.score>=.86&&best.score-(variant?.score??0)>=.10?best.kind:"",score:Math.round((best?.score||0)*100),uncertain:!clear}}
 function colors(c,x,y,w,h){const a=rgb(sample(c,x,y,w,h,w,h));let red=0,gold=0,white=0;for(let n=0;n<a.length;n+=4){const r=a[n],g=a[n+1],b=a[n+2];if(r>140&&r>1.6*g&&r>1.4*b)red++;if(r>150&&g>115&&r>1.25*b&&g>1.4*b)gold++;if(r>170&&g>170&&b>170&&Math.max(r,g,b)-Math.min(r,g,b)<35)white++}return {red:red/(w*h),gold:gold/(w*h),white:white/(w*h)}}
 function gradeEvidence(c,x=0,y=0){
  const a=rgb(c),w=c.width;function area(x,y,ww,hh){let gold=0,red=0,white=0;for(let j=y;j<y+hh;j++)for(let k=x;k<x+ww;k++){const n=(j*w+k)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>160&&g>145&&g>r*.64&&b<g*.85&&r>b*1.25)gold++;if(r>160&&g<105&&b<105&&r>1.7*g&&r>1.5*b)red++;if(r>165&&g>165&&b>165&&Math.max(r,g,b)-Math.min(r,g,b)<45)white++}return {gold:gold/(ww*hh),red:red/(ww*hh),white:white/(ww*hh)}}
@@ -56,12 +64,20 @@ function levelConsensus(readings,final=false){
  if(best.count>=2&&(best.kinds.size===2||best.count>=3)&&(!other||best.count>=other.count+1))return best.value;
  return null
 }
-function levelCrop(c,pass){const [left,top,width,height]=pass.box,crop=sample(c,left,top,width,height,width*5,height*5),ctx=crop.getContext("2d"),im=ctx.getImageData(0,0,crop.width,crop.height);for(let n=0;n<im.data.length;n+=4){const r=im.data[n],g=im.data[n+1],b=im.data[n+2],v=Math.min(r,g,b)>pass.threshold&&Math.max(r,g,b)-Math.min(r,g,b)<75?0:255;im.data[n]=im.data[n+1]=im.data[n+2]=v}ctx.putImageData(im,0,0);const out=canvas(crop.width+24,crop.height+24),o=out.getContext("2d");o.fillStyle="#fff";o.fillRect(0,0,out.width,out.height);o.drawImage(crop,12,12);return out}
+function levelCrop(c,pass){const [left,top,width,height]=pass.box,scale=c.width/92,crop=sample(c,left*scale,top*scale,width*scale,height*scale,width*5,height*5),ctx=crop.getContext("2d"),im=ctx.getImageData(0,0,crop.width,crop.height);for(let n=0;n<im.data.length;n+=4){const r=im.data[n],g=im.data[n+1],b=im.data[n+2],v=Math.min(r,g,b)>pass.threshold&&Math.max(r,g,b)-Math.min(r,g,b)<75?0:255;im.data[n]=im.data[n+1]=im.data[n+2]=v}ctx.putImageData(im,0,0);const out=canvas(crop.width+24,crop.height+24),o=out.getContext("2d");o.fillStyle="#fff";o.fillRect(0,0,out.width,out.height);o.drawImage(crop,12,12);return out}
 async function ocrLevel(c,x,y,worker){
  const readings=[];
  for(let n=0;n<levelPasses.length;n++){const pass=levelPasses[n];try{await worker.setParameters({tessedit_char_whitelist:pass.kind==="label"?"Lv.0123456789":"0123456789",tessedit_pageseg_mode:pass.psm});const {data}=await worker.recognize(levelCrop(c,pass));readings.push({value:parseLevel(data.text,pass.kind),kind:pass.kind,confidence:data.confidence});}catch(e){}
  if(n>=2){const value=levelConsensus(readings,false);if(value!==null)return value}
  }return levelConsensus(readings,true)
+}
+// An outlier is not necessarily an error: use it only to request another
+// independent read and flag the value for the player's review.
+function levelOutlier(cards,index){const v=cards[index]?.level,others=cards.filter((_,j)=>j!==index).map(h=>h.level);return v!==null&&v!==undefined&&others.length===4&&others[0]!=null&&others.every(n=>n===others[0])&&v!==others[0]}
+async function retryLevel(c,worker){
+ const passes=[{box:[19,52,63,19],threshold:155,psm:7,kind:"label"},{box:[39,52,38,19],threshold:165,psm:8,kind:"digits"},{box:[20,53,62,18],threshold:185,psm:7,kind:"label"},{box:[40,52,37,18],threshold:135,psm:8,kind:"digits"}],readings=[];
+ for(const pass of passes){try{await worker.setParameters({tessedit_char_whitelist:pass.kind==="label"?"Lv.0123456789":"0123456789",tessedit_pageseg_mode:pass.psm});const {data}=await worker.recognize(levelCrop(c,pass));readings.push({value:parseLevel(data.text,pass.kind),kind:pass.kind,confidence:data.confidence})}catch(e){}}
+ return levelConsensus(readings,true)
 }
 function locateCards(img){let best=null;for(const width of [567,850,425,1134]){const height=Math.round(img.height*width/img.width);if(height<200||height>4000)continue;const c=canvas(width,height);c.getContext("2d").drawImage(img,0,0,width,height);const rows=detectRows(c);if(!best||rows.length>best.rows.length)best={rows,scale:img.width/width};if(rows.length===4)break}return best}
 function overlordBadge(c){const a=rgb(c),w=c.width;let gold=0,blue=0,total=0;for(let y=4;y<29;y++)for(let x=4;x<26;x++){const n=(y*w+x)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>150&&g>95&&g>r*.5&&b<g*.75&&r>b*1.4)gold++;if(b>r*1.1&&b>g*.95&&b>100)blue++;total++}return gold/total>.42&&blue/total<.20}
@@ -70,15 +86,18 @@ async function scan(file,pack,onProgress=()=>{},useOCR=false){
  const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}
  if(img.width<350||img.height<300)throw Error("layout");const layout=locateCards(img);if(!layout?.rows.length)throw Error("layout");
  const ys=layout.rows,scale=layout.scale,refs=await templates(pack);if(!refs.length)throw Error("templates");const teams=[],overlordRows=[];
- const cardFor=b=>sample(img,Math.round(b.x*scale),Math.round(b.y*scale),Math.round(b.w*scale),Math.round(b.w*scale*1.04),92,96);
+ const cardFor=(b,multiple=1)=>sample(img,Math.round(b.x*scale),Math.round(b.y*scale),Math.round(b.w*scale),Math.round(b.w*scale*1.04),92*multiple,96*multiple);
  let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}
  for(let t=0;t<ys.length;t++){const row=ys[t],hasOverlord=overlordBadge(cardFor(row[0])),boxes=heroBoxes(row,hasOverlord),cards=[];if(hasOverlord)overlordRows.push(t+1);
  for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=boxes[j];
  if(!b){let thumb="";if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04);thumb=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96).toDataURL("image/webp",.82)}cards.push({id:"",kind:"",candidate:"",uncertain:true,cropped:true,grade:null,stars:null,ew:null,red:false,level:null,weapon:null,weaponMinimum:false,thumb});continue}
  const card=cardFor(b),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}
  cards.push({...m,...e,level,weapon:m.kind==="ew30"?30:e.red?20:null,weaponMinimum:m.kind!=="ew30"&&e.red,thumb:card.toDataURL("image/webp",.82)})}
+ // Retry missing and atypical readings directly from the original capture,
+ // without guessing a level from neighboring heroes.
+ if(worker)for(let j=0;j<cards.length;j++){const h=cards[j],b=boxes[j];if(!b)continue;const atypical=levelOutlier(cards,j);if(h.level!==null&&!atypical)continue;let retry=null;try{retry=await retryLevel(cardFor(b,2),worker)}catch(e){}if(h.level===null){if(retry!==null)h.level=retry}else if(atypical){h.levelReview=true;if(retry!==null&&retry!==h.level)h.levelAlternative=retry}}
  teams.push(cards)}
  onProgress(ys.length*5,ys.length*5);return {teams,overlordRows,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}
 }
-return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes};
+return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier};
 })();
