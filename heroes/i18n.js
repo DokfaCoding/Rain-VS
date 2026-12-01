@@ -597,7 +597,23 @@ const translations = {
     "Maximum du QG": "Maximum du QG",
     "Pour un héros différent, sélectionne-le seul et applique ses propres valeurs.": "Pour un héros différent, sélectionne-le seul et applique ses propres valeurs.",
     "Le remplissage rapide ne consomme aucun stock.": "Le remplissage rapide ne consomme aucun stock.",
-    "Grade à renseigner avant les compétences.": "Grade à renseigner avant les compétences."
+    "Grade à renseigner avant les compétences.": "Grade à renseigner avant les compétences.",
+    "Import bloqué : vérifie la donnée suivante.": "Import bloqué : vérifie la donnée suivante.",
+    "Héros non identifié : sélectionne son nom.": "Héros non identifié : sélectionne son nom.",
+    "Ce héros apparaît plusieurs fois.": "Ce héros apparaît plusieurs fois.",
+    "Il faut trois ou quatre équipes de cinq héros.": "Il faut trois ou quatre équipes de cinq héros.",
+    "Rareté indisponible pour ce héros à cette saison.": "Rareté indisponible pour ce héros à cette saison.",
+    "Niveau invalide ou supérieur au maximum du QG. Maximum : ": "Niveau invalide ou supérieur au maximum du QG. Maximum : ",
+    "Grade invalide pour ce héros.": "Grade invalide pour ce héros.",
+    "Une EW débloquée exige un grade de 5 étoiles.": "Une EW débloquée exige un grade de 5 étoiles.",
+    "EW non disponible pour ce héros à cette saison.": "EW non disponible pour ce héros à cette saison.",
+    "Niveau EW invalide : indique un niveau de 1 à 30, ou laisse le champ vide.": "Niveau EW invalide : indique un niveau de 1 à 30, ou laisse le champ vide.",
+    "Éveil non disponible pour ce héros à cette saison.": "Éveil non disponible pour ce héros à cette saison.",
+    "L’éveil nécessite une EW de niveau 20 minimum.": "L’éveil nécessite une EW de niveau 20 minimum.",
+    "Le niveau EW ou l’éveil contredit le statut de déblocage.": "Le niveau EW ou l’éveil contredit le statut de déblocage.",
+    "Impossible de valider la sauvegarde : ": "Impossible de valider la sauvegarde : ",
+    "Aller à la donnée à corriger": "Aller à la donnée à corriger",
+    "Grade déduit du déblocage EW ou éveil.": "Grade déduit du déblocage EW ou éveil."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1196,7 +1212,23 @@ const translations = {
     "Maximum du QG": "HQ maximum",
     "Pour un héros différent, sélectionne-le seul et applique ses propres valeurs.": "For a hero with different progress, select only that hero and apply its own values.",
     "Le remplissage rapide ne consomme aucun stock.": "Quick fill does not consume any stock.",
-    "Grade à renseigner avant les compétences.": "Enter the star grade before skills."
+    "Grade à renseigner avant les compétences.": "Enter the star grade before skills.",
+    "Import bloqué : vérifie la donnée suivante.": "Import blocked: review the following field.",
+    "Héros non identifié : sélectionne son nom.": "Unidentified hero: choose its name.",
+    "Ce héros apparaît plusieurs fois.": "This hero appears more than once.",
+    "Il faut trois ou quatre équipes de cinq héros.": "Three or four teams of five heroes are required.",
+    "Rareté indisponible pour ce héros à cette saison.": "Rarity unavailable for this hero in this season.",
+    "Niveau invalide ou supérieur au maximum du QG. Maximum : ": "Invalid level or above HQ cap. Maximum: ",
+    "Grade invalide pour ce héros.": "Invalid star grade for this hero.",
+    "Une EW débloquée exige un grade de 5 étoiles.": "An unlocked EW requires a five-star grade.",
+    "EW non disponible pour ce héros à cette saison.": "EW unavailable for this hero in this season.",
+    "Niveau EW invalide : indique un niveau de 1 à 30, ou laisse le champ vide.": "Invalid EW level: enter a level from 1 to 30 or leave blank.",
+    "Éveil non disponible pour ce héros à cette saison.": "Awakening unavailable for this hero in this season.",
+    "L’éveil nécessite une EW de niveau 20 minimum.": "Awakening requires EW level 20 or above.",
+    "Le niveau EW ou l’éveil contredit le statut de déblocage.": "EW level or awakening conflicts with its unlock status.",
+    "Impossible de valider la sauvegarde : ": "Unable to validate the save: ",
+    "Aller à la donnée à corriger": "Go to the field to correct",
+    "Grade déduit du déblocage EW ou éveil.": "Grade inferred from EW or awakening unlock."
   }
 };
 const languageKey="rain.hero.language.v1";
