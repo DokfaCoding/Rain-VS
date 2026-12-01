@@ -617,7 +617,24 @@ const translations = {
     "Import bloqué : corrige les données suivantes.": "Import bloqué : corrige les données suivantes.",
     "Héros à vérifier": "Héros à vérifier",
     "Vérifier à nouveau": "Vérifier à nouveau",
-    "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.": "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données."
+    "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.": "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.",
+    "Personnalise tes formations": "Personnalise tes formations",
+    "Appuie sur un portrait pour remplacer le héros. Tous les héros du catalogue sont disponibles, quelle que soit leur faction.": "Appuie sur un portrait pour remplacer le héros. Tous les héros du catalogue sont disponibles, quelle que soit leur faction.",
+    "Les promotions UR sont proposées selon la saison et le jour renseignés.": "Les promotions UR sont proposées selon la saison et le jour renseignés.",
+    "Si le héros est déjà dans une autre équipe, les deux héros échangent leur place.": "Si le héros est déjà dans une autre équipe, les deux héros échangent leur place.",
+    "Modifier ce héros": "Modifier ce héros",
+    "Choisir un héros pour cet emplacement": "Choisir un héros pour cet emplacement",
+    "Héros déjà en T": "Héros déjà en T",
+    "Promotion UR disponible": "Promotion UR disponible",
+    "Composition hybride": "Composition hybride",
+    "Renseigne au moins un héros par équipe sélectionnée.": "Renseigne au moins un héros par équipe sélectionnée.",
+    "Héros en double dans les formations": "Héros en double dans les formations",
+    "Échange effectué entre les deux équipes.": "Échange effectué entre les deux équipes.",
+    "Les héros sélectionnés serviront au remplissage rapide et aux priorités.": "Les héros sélectionnés serviront au remplissage rapide et aux priorités.",
+    "Fermer le choix du héros": "Fermer le choix du héros",
+    "La faction sert de modèle de départ ; tu peux mélanger les héros.": "La faction sert de modèle de départ ; tu peux mélanger les héros.",
+    "Emplacement": "Emplacement",
+    "Les places libres peuvent être complétées ensuite.": "Les places libres peuvent être complétées ensuite."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1236,7 +1253,24 @@ const translations = {
     "Import bloqué : corrige les données suivantes.": "Import blocked: correct the following fields.",
     "Héros à vérifier": "Heroes to review",
     "Vérifier à nouveau": "Check again",
-    "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.": "All reported errors are corrected. You can apply the data."
+    "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.": "All reported errors are corrected. You can apply the data.",
+    "Personnalise tes formations": "Customize your formations",
+    "Appuie sur un portrait pour remplacer le héros. Tous les héros du catalogue sont disponibles, quelle que soit leur faction.": "Tap a portrait to replace the hero. All catalog heroes are available, regardless of faction.",
+    "Les promotions UR sont proposées selon la saison et le jour renseignés.": "UR promotions are offered according to your selected season and day.",
+    "Si le héros est déjà dans une autre équipe, les deux héros échangent leur place.": "If the hero is already in another team, the two heroes swap places.",
+    "Modifier ce héros": "Change this hero",
+    "Choisir un héros pour cet emplacement": "Choose a hero for this slot",
+    "Héros déjà en T": "Hero already in T",
+    "Promotion UR disponible": "UR promotion available",
+    "Composition hybride": "Hybrid formation",
+    "Renseigne au moins un héros par équipe sélectionnée.": "Enter at least one hero for each selected team.",
+    "Héros en double dans les formations": "Duplicate heroes in formations",
+    "Échange effectué entre les deux équipes.": "Swap completed between the two teams.",
+    "Les héros sélectionnés serviront au remplissage rapide et aux priorités.": "Selected heroes will be used for quick fill and priorities.",
+    "Fermer le choix du héros": "Close hero picker",
+    "La faction sert de modèle de départ ; tu peux mélanger les héros.": "Faction is a starting template; you can mix heroes.",
+    "Emplacement": "Slot",
+    "Les places libres peuvent être complétées ensuite.": "Empty slots can be filled later."
   }
 };
 const languageKey="rain.hero.language.v1";
