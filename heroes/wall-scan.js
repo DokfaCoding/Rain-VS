@@ -35,6 +35,11 @@ if((!clear||best.id==="sarah")&&(sarahScore>=.94&&sarahScore-(otherHero?.score??
 let kind=clear&&best.score>=.86&&best.score-(variant?.score??0)>=.10?best.kind:"";
 if(clear&&best.id==="swift"){const v=swiftWallVariant(normalize(gray(sample(c,x+26,y+5,55,46,W,H))));if(v)kind=v}
 return {id:clear?best.id:"",candidate:best?.id||"",kind,score:Math.round((best?.score||0)*100),uncertain:!clear}}
+// Compare only the visible left region. Do not infer a skin or hidden values.
+function partialScores(q,qw,qh,refs){const scores=new Map(),count=qw*qh;for(const ref of refs){let best=-1;for(const {size:s,v} of ref.scales){for(let yy=0;yy<=s-qh;yy++)for(let xx=0;xx<=Math.min(s-qw,Math.floor(s*.52));xx++){let sum=0,sq=0,dot=0,n=0;for(let j=0;j<qh;j++)for(let k=0;k<qw;k++){const a=v[(yy+j)*s+xx+k];sum+=a;sq+=a*a;dot+=a*q[n++]}const den=Math.sqrt(Math.max(0,sq-sum*sum/count));if(den>1)best=Math.max(best,dot/den)}}scores.set(ref.id,Math.max(scores.get(ref.id)??-1,best))}return [...scores].map(([id,score])=>({id,score})).sort((a,b)=>b.score-a.score)}
+function partialDecision(scores,visible){const best=scores[0],margin=(best?.score??0)-(scores[1]?.score??0);const clear=visible>=45&&best?.score>=.90&&margin>=.10;return {id:clear?best.id:"",candidate:best?.score>=.76?best.id:"",kind:"",score:Math.round((best?.score??0)*100),uncertain:true,partialMargin:Math.round(margin*100)}}
+function matchPartial(card,refs){const visible=card.width;if(visible<25)return partialDecision([],visible);const wide=visible>=45,x=wide?26:5,y=wide?9:30,width=Math.min(wide?51:45,visible-x-2),height=wide?40:23,qw=Math.max(5,Math.round(width*12/51)),qh=wide?10:6;const q=normalize(gray(sample(card,x,y,width,height,qw,qh)));return partialDecision(partialScores(q,qw,qh,refs),visible)}
+
 function colors(c,x,y,w,h){const a=rgb(sample(c,x,y,w,h,w,h));let red=0,gold=0,white=0;for(let n=0;n<a.length;n+=4){const r=a[n],g=a[n+1],b=a[n+2];if(r>140&&r>1.6*g&&r>1.4*b)red++;if(r>150&&g>115&&r>1.25*b&&g>1.4*b)gold++;if(r>170&&g>170&&b>170&&Math.max(r,g,b)-Math.min(r,g,b)<35)white++}return {red:red/(w*h),gold:gold/(w*h),white:white/(w*h)}}
 // Read awakening independently of the ordinary grade. The last red star
 // may be partly filled and must not prevent recognizing the unlocked awakening.
@@ -116,14 +121,16 @@ async function scan(file,pack,onProgress=()=>{},useOCR=false){
  let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}
  for(let t=0;t<ys.length;t++){const row=ys[t],hasOverlord=overlordBadge(cardFor(row[0])),boxes=heroBoxes(row,hasOverlord),cards=[];if(hasOverlord)overlordRows.push(t+1);
  for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=boxes[j];
- if(!b){let thumb="";if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04);thumb=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96).toDataURL("image/webp",.82)}cards.push({id:"",kind:"",candidate:"",uncertain:true,cropped:true,grade:null,stars:null,ew:null,red:false,level:null,weapon:null,weaponMinimum:false,thumb});continue}
+ if(!b){let thumb="",m=partialDecision([],0);if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04),pc=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96);thumb=pc.toDataURL("image/webp",.82);m=matchPartial(pc,refs)}cards.push({...m,cropped:true,grade:null,stars:null,ew:null,red:false,level:null,weapon:null,weaponMinimum:false,thumb});continue}
  const card=cardFor(b),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}
  cards.push({...m,...e,...weaponEvidence(m,e),level,shapeCandidate:useOCR?readLevelShape(card):null,thumb:card.toDataURL("image/webp",.82)})}
  // Retry missing and atypical readings directly from the original capture,
  // without guessing a level from neighboring heroes.
  if(worker)for(let j=0;j<cards.length;j++){const h=cards[j],b=boxes[j];if(!b)continue;const atypical=levelOutlier(cards,j);if(h.level!==null&&!atypical)continue;let retry=null;try{retry=await retryLevel(cardFor(b,2),worker)}catch(e){}if(h.level===null){if(retry!==null)h.level=retry}else if(atypical){h.levelReview=true;if(retry!==null&&retry!==h.level)h.levelAlternative=retry}}
  for(const h of cards){mergeLevelReading(h,h.shapeCandidate);delete h.shapeCandidate}teams.push(cards)}
+ // A partial guess may not duplicate an identified full portrait.
+ const complete=new Set(teams.flat().filter(h=>!h.cropped&&h.id).map(h=>h.id)),partialIds=new Map();for(const h of teams.flat().filter(h=>h.cropped&&h.id)){if(complete.has(h.id)){h.id="";continue}const other=partialIds.get(h.id);if(other){other.id="";h.id=""}else partialIds.set(h.id,h)}
  onProgress(ys.length*5,ys.length*5);return {teams,overlordRows,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}
 }
-return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier,swiftWallVariant,weaponEvidence,decodeDigitMask,shapeScores,mergeLevelReading};
+return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier,swiftWallVariant,weaponEvidence,decodeDigitMask,shapeScores,mergeLevelReading,partialScores,partialDecision,matchPartial};
 })();
