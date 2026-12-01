@@ -539,7 +539,9 @@ const translations = {
     "Aucun objectif EW ou éveil renseigné.": "Aucun objectif EW ou éveil renseigné.",
     "Éveil déjà débloqué : 0 étoile correspond au minimum à 1/5.": "Éveil déjà débloqué : 0 étoile correspond au minimum à 1/5.",
     "Total EW (fragments)": "Total EW (fragments)",
-    "Total éveil (fragments)": "Total éveil (fragments)"
+    "Total éveil (fragments)": "Total éveil (fragments)",
+    "Lecture complémentaire des chiffres du jeu : vérifie le niveau proposé.": "Lecture complémentaire des chiffres du jeu : vérifie le niveau proposé.",
+    "Deux lectures différentes : vérifie le niveau sur la capture.": "Deux lectures différentes : vérifie le niveau sur la capture."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1080,7 +1082,9 @@ const translations = {
     "Aucun objectif EW ou éveil renseigné.": "No EW or awakening goals entered.",
     "Éveil déjà débloqué : 0 étoile correspond au minimum à 1/5.": "Awakening already unlocked: 0 stars means at least 1/5.",
     "Total EW (fragments)": "Total EW shards",
-    "Total éveil (fragments)": "Total awakening shards"
+    "Total éveil (fragments)": "Total awakening shards",
+    "Lecture complémentaire des chiffres du jeu : vérifie le niveau proposé.": "Additional game-font reading: review the suggested level.",
+    "Deux lectures différentes : vérifie le niveau sur la capture.": "Two different readings: verify the level in the screenshot."
   }
 };
 const languageKey="rain.hero.language.v1";
