@@ -656,7 +656,18 @@ const translations = {
     "Niveau estimé, à vérifier": "Niveau estimé, à vérifier",
     "Confirmer le niveau": "Confirmer le niveau",
     "Éveil détecté : nombre d’étoiles visible au minimum, le reste est masqué.": "Éveil détecté : nombre d’étoiles visible au minimum, le reste est masqué.",
-    "Icône de faction visible : statut EW proposé à vérifier.": "Icône de faction visible : statut EW proposé à vérifier."
+    "Icône de faction visible : statut EW proposé à vérifier.": "Icône de faction visible : statut EW proposé à vérifier.",
+    "Partager mes échantillons OCR pour améliorer la reconnaissance (facultatif)": "Partager mes échantillons OCR pour améliorer la reconnaissance (facultatif)",
+    "Après validation, seuls les portraits recadrés, les lectures et les valeurs vérifiées seront envoyés à la base privée du projet (hébergée en Allemagne). Aucun pseudo, aucune capture complète ni sauvegarde personnelle.": "Après validation, seuls les portraits recadrés, les lectures et les valeurs vérifiées seront envoyés à la base privée du projet (hébergée en Allemagne). Aucun pseudo, aucune capture complète ni sauvegarde personnelle.",
+    "Les échantillons servent à améliorer le moteur ; ils ne sont pas publiés. Le partage n’est pas nécessaire pour utiliser l’application.": "Les échantillons servent à améliorer le moteur ; ils ne sont pas publiés. Le partage n’est pas nécessaire pour utiliser l’application.",
+    "Envoi des échantillons OCR…": "Envoi des échantillons OCR…",
+    "Merci ! Échantillons OCR transmis.": "Merci ! Échantillons OCR transmis.",
+    "Collecte OCR indisponible ou limite atteinte. Ta progression est enregistrée ; tu peux télécharger ton échantillon ou réessayer.": "Collecte OCR indisponible ou limite atteinte. Ta progression est enregistrée ; tu peux télécharger ton échantillon ou réessayer.",
+    "Télécharger l’échantillon JSON": "Télécharger l’échantillon JSON",
+    "Réessayer l’envoi": "Réessayer l’envoi",
+    "Effacer l’échantillon local": "Effacer l’échantillon local",
+    "Aucun portrait exploitable à transmettre.": "Aucun portrait exploitable à transmettre.",
+    "L’envoi est indépendant de l’enregistrement de ta progression.": "L’envoi est indépendant de l’enregistrement de ta progression."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1314,7 +1325,18 @@ const translations = {
     "Niveau estimé, à vérifier": "Estimated level, check if needed",
     "Confirmer le niveau": "Confirm level",
     "Éveil détecté : nombre d’étoiles visible au minimum, le reste est masqué.": "Awakening detected: visible stars are a lower bound; the remainder is hidden.",
-    "Icône de faction visible : statut EW proposé à vérifier.": "Visible faction icon: suggested EW status to review."
+    "Icône de faction visible : statut EW proposé à vérifier.": "Visible faction icon: suggested EW status to review.",
+    "Partager mes échantillons OCR pour améliorer la reconnaissance (facultatif)": "Share my OCR samples to improve recognition (optional)",
+    "Après validation, seuls les portraits recadrés, les lectures et les valeurs vérifiées seront envoyés à la base privée du projet (hébergée en Allemagne). Aucun pseudo, aucune capture complète ni sauvegarde personnelle.": "After validation, only cropped hero cards, readings and reviewed values are sent to the project's private database (hosted in Germany). No username, full screenshot or personal save.",
+    "Les échantillons servent à améliorer le moteur ; ils ne sont pas publiés. Le partage n’est pas nécessaire pour utiliser l’application.": "Samples are used to improve the reader and are not published. Sharing is not required to use the app.",
+    "Envoi des échantillons OCR…": "Sending OCR samples…",
+    "Merci ! Échantillons OCR transmis.": "Thank you! OCR samples submitted.",
+    "Collecte OCR indisponible ou limite atteinte. Ta progression est enregistrée ; tu peux télécharger ton échantillon ou réessayer.": "OCR collection unavailable or limit reached. Your progress is saved; you can download your sample or retry.",
+    "Télécharger l’échantillon JSON": "Download JSON sample",
+    "Réessayer l’envoi": "Retry upload",
+    "Effacer l’échantillon local": "Discard local sample",
+    "Aucun portrait exploitable à transmettre.": "No usable portraits to submit.",
+    "L’envoi est indépendant de l’enregistrement de ta progression.": "Upload is independent of saving your progress."
   }
 };
 const languageKey="rain.hero.language.v1";
