@@ -458,7 +458,13 @@ const translations = {
     "Équipe incomplète ou portrait coupé : vérifie la capture.": "Équipe incomplète ou portrait coupé : vérifie la capture.",
     "Saisie manuelle des niveaux et des informations manquantes": "Saisie manuelle des niveaux et des informations manquantes",
     "Importer une autre image": "Importer une autre image",
-    "Confirmer les formations et les valeurs renseignées ?": "Confirmer les formations et les valeurs renseignées ?"
+    "Confirmer les formations et les valeurs renseignées ?": "Confirmer les formations et les valeurs renseignées ?",
+    "Préparer la capture": "Préparer la capture",
+    "Coche « Rejoindre la défense » pour tes trois équipes principales.": "Coche « Rejoindre la défense » pour tes trois équipes principales.",
+    "Utilise les flèches pour les placer dans l’ordre de priorité T1, T2, T3 (positions de défense 1, 2 et 3).": "Utilise les flèches pour les placer dans l’ordre de priorité T1, T2, T3 (positions de défense 1, 2 et 3).",
+    "Si nécessaire, retire les autres équipes de la défense et le Suzerain de la formation.": "Si nécessaire, retire les autres équipes de la défense et le Suzerain de la formation.",
+    "Prends une capture avec les 15 portraits entièrement visibles.": "Prends une capture avec les 15 portraits entièrement visibles.",
+    "Attention : le numéro d’emplacement d’une escouade n’est pas sa priorité. Ta T2 peut utiliser l’emplacement 4. L’import suit l’ordre de défense affiché, pas le numéro d’emplacement.": "Attention : le numéro d’emplacement d’une escouade n’est pas sa priorité. Ta T2 peut utiliser l’emplacement 4. L’import suit l’ordre de défense affiché, pas le numéro d’emplacement."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -918,7 +924,13 @@ const translations = {
     "Équipe incomplète ou portrait coupé : vérifie la capture.": "Incomplete team or cropped portrait: review the screenshot.",
     "Saisie manuelle des niveaux et des informations manquantes": "Enter levels and missing information manually",
     "Importer une autre image": "Import another image",
-    "Confirmer les formations et les valeurs renseignées ?": "Confirm the formations and entered values?"
+    "Confirmer les formations et les valeurs renseignées ?": "Confirm the formations and entered values?",
+    "Préparer la capture": "Prepare your screenshot",
+    "Coche « Rejoindre la défense » pour tes trois équipes principales.": "Check “Join Defense” for your three main teams.",
+    "Utilise les flèches pour les placer dans l’ordre de priorité T1, T2, T3 (positions de défense 1, 2 et 3).": "Use the arrows to arrange them in priority order T1, T2, T3 (defense positions 1, 2 and 3).",
+    "Si nécessaire, retire les autres équipes de la défense et le Suzerain de la formation.": "If needed, remove other squads from defense and the Overlord from the formation.",
+    "Prends une capture avec les 15 portraits entièrement visibles.": "Take a screenshot with all 15 portraits fully visible.",
+    "Attention : le numéro d’emplacement d’une escouade n’est pas sa priorité. Ta T2 peut utiliser l’emplacement 4. L’import suit l’ordre de défense affiché, pas le numéro d’emplacement.": "Note: a squad's slot number is not its priority. Your T2 may use slot 4. Import follows the displayed defense order, not the slot number."
   }
 };
 const languageKey="rain.hero.language.v1";
