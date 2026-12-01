@@ -28,11 +28,18 @@ const sarahScore=wallReferenceScore(q),otherHero=scores.find(s=>s.id!=="sarah");
 if((!clear||best.id==="sarah")&&sarahScore>=.90&&sarahScore-(otherHero?.score??0)>=.10)return {id:"sarah",candidate:"sarah",kind:"promoted",score:Math.round(sarahScore*100),uncertain:false};
 return {id:clear?best.id:"",candidate:best?.id||"",kind:clear&&best.score>=.86&&best.score-(variant?.score??0)>=.10?best.kind:"",score:Math.round((best?.score||0)*100),uncertain:!clear}}
 function colors(c,x,y,w,h){const a=rgb(sample(c,x,y,w,h,w,h));let red=0,gold=0,white=0;for(let n=0;n<a.length;n+=4){const r=a[n],g=a[n+1],b=a[n+2];if(r>140&&r>1.6*g&&r>1.4*b)red++;if(r>150&&g>115&&r>1.25*b&&g>1.4*b)gold++;if(r>170&&g>170&&b>170&&Math.max(r,g,b)-Math.min(r,g,b)<35)white++}return {red:red/(w*h),gold:gold/(w*h),white:white/(w*h)}}
+// Read awakening independently of the ordinary grade. The last red star
+// may be partly filled and must not prevent recognizing the unlocked awakening.
 function gradeEvidence(c,x=0,y=0){
- const a=rgb(c),w=c.width;function area(x,y,ww,hh){let gold=0,red=0,white=0;for(let j=y;j<y+hh;j++)for(let k=x;k<x+ww;k++){const n=(j*w+k)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>160&&g>145&&g>r*.64&&b<g*.85&&r>b*1.25)gold++;if(r>160&&g<105&&b<105&&r>1.7*g&&r>1.5*b)red++;if(r>165&&g>165&&b>165&&Math.max(r,g,b)-Math.min(r,g,b)<45)white++}return {gold:gold/(ww*hh),red:red/(ww*hh),white:white/(ww*hh)}}
- const stars=Array.from({length:5},(_,n)=>area(x+12+16*n,y+75,7,7)),icon=area(x+5,y+55,14,11);const filled=stars.map(v=>v.gold>=.60||v.red>=.60);let grade=0;while(grade<5&&filled[grade])grade++;if(filled.slice(grade).some(Boolean)||stars[grade]?.gold>=.48)grade=null;
- const redFull=stars.filter(v=>v.red>=.60).length;const red=grade===5&&(redFull>0||stars[0].red>=.12&&stars[0].gold>=.5&&stars.slice(1).every(v=>v.gold>=.60));const ew=red||icon.gold>.32?true:icon.white>.24?false:null;
- return {grade,stars:red?redFull:null,ew,red}
+ const a=rgb(c),w=c.width;function area(x,y,ww,hh){let gold=0,red=0,strictRed=0,white=0;for(let j=y;j<y+hh;j++)for(let k=x;k<x+ww;k++){const n=(j*w+k)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>160&&g>145&&g>r*.64&&b<g*.85&&r>b*1.25)gold++;if(r>145&&g<135&&b<125&&r>1.55*g&&r>1.5*b&&r-g>65)red++;if(r>160&&g<105&&b<105&&r>1.7*g&&r>1.5*b)strictRed++;if(r>165&&g>165&&b>165&&Math.max(r,g,b)-Math.min(r,g,b)<45)white++}return {gold:gold/(ww*hh),red:red/(ww*hh),strictRed:strictRed/(ww*hh),white:white/(ww*hh)}}
+ const stars=Array.from({length:5},(_,n)=>({...area(x+12+16*n,y+75,7,7),tip:area(x+13+16*n,y+71,5,5).red})),icon=area(x+5,y+55,14,11);
+ const filled=stars.map(v=>v.gold>=.60||v.strictRed>=.60);let grade=0;while(grade<5&&filled[grade])grade++;if(filled.slice(grade).some(Boolean)||stars[grade]?.gold>=.48)grade=null;
+ const fullRed=stars.map(v=>v.red>=.60&&v.red>v.gold);let redFull=0;while(redFull<5&&fullRed[redFull])redFull++;
+ const strong=redFull>0&&!fullRed.slice(redFull).some(Boolean)&&(redFull>=2||stars.slice(redFull).every(v=>v.red+v.gold>=.50));
+ const partial=redFull===0&&stars[0].tip>=.52&&stars[0].red>=.12&&stars[0].red+stars[0].gold>=.60&&stars.slice(1).every(v=>v.gold>=.55);
+ const red=strong||partial;const ew=red||icon.gold>.32?true:icon.white>.24?false:null;
+ // Awakening requires the ordinary five-star grade and EW level 20.
+ return {grade:red?5:grade,stars:red?redFull:null,ew,red}
 }
 let ocrPromise=null;
 async function ocrWorker(){if(!ocrPromise)ocrPromise=(async()=>{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});const worker=await window.Tesseract.createWorker("eng",1,{logger:()=>{}});await worker.setParameters({tessedit_char_whitelist:"0123456789",tessedit_pageseg_mode:7});return worker})().catch(e=>{ocrPromise=null;throw e});return ocrPromise}
