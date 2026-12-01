@@ -670,7 +670,9 @@ const translations = {
     "L’envoi est indépendant de l’enregistrement de ta progression.": "L’envoi est indépendant de l’enregistrement de ta progression.",
     "Aider à mieux reconnaître les héros et leurs niveaux sur les captures d’écran": "Aider à mieux reconnaître les héros et leurs niveaux sur les captures d’écran",
     "Seules les petites images des héros et les informations vérifiées sont envoyées pour améliorer la détection. Ton pseudo, ta capture complète et ta sauvegarde ne sont pas transmis.": "Seules les petites images des héros et les informations vérifiées sont envoyées pour améliorer la détection. Ton pseudo, ta capture complète et ta sauvegarde ne sont pas transmis.",
-    "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.": "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer."
+    "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.": "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.",
+    "Identité suggérée grâce aux contributions de la communauté. Vérifie le héros.": "Identité suggérée grâce aux contributions de la communauté. Vérifie le héros.",
+    "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1342,7 +1344,9 @@ const translations = {
     "L’envoi est indépendant de l’enregistrement de ta progression.": "Upload is independent of saving your progress.",
     "Aider à mieux reconnaître les héros et leurs niveaux sur les captures d’écran": "Help improve recognition of heroes and their levels in screenshots",
     "Seules les petites images des héros et les informations vérifiées sont envoyées pour améliorer la détection. Ton pseudo, ta capture complète et ta sauvegarde ne sont pas transmis.": "Only small cropped hero images and reviewed information are sent to improve recognition. Your username, full screenshot and saved progress are not sent.",
-    "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.": "This is optional and free. Images remain private in the project's database hosted in Germany. You can use the app without contributing."
+    "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.": "This is optional and free. Images remain private in the project's database hosted in Germany. You can use the app without contributing.",
+    "Identité suggérée grâce aux contributions de la communauté. Vérifie le héros.": "Identity suggested using community contributions. Verify the hero.",
+    "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Level suggested using community contributions. Verify the value."
   }
 };
 const languageKey="rain.hero.language.v1";
