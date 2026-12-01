@@ -9,7 +9,7 @@ function gray(c){const a=rgb(c),v=new Float32Array(c.width*c.height);for(let n=0
 function detectRows(c){
  const p=rgb(c),w=c.width,h=c.height,rows=[],candidates=[];
  function edge(x,y){const a=(y*w+x)*4,b=((y-4)*w+x)*4;return p[a]+p[a+1]+p[a+2]<420&&p[b]>175&&p[b+1]>150&&p[b+2]>135&&p[b]-p[b+1]<45&&p[b+1]-p[b+2]<35&&p[b+1]-p[b]<10}
- for(let y=10;y<h-85;y++){let score=0;for(let x=0;x<w;x++)if(edge(x,y))score++;if(score>340)candidates.push({y,score})}
+ for(let y=10;y<h-85;y++){let score=0;for(let x=0;x<w;x++)if(edge(x,y))score++;if(score>300)candidates.push({y,score})}
  const groups=[];for(const v of candidates){const last=groups[groups.length-1];if(last&&v.y-last[last.length-1].y<=8)last.push(v);else groups.push([v])}
  for(const g of groups){const y=g.reduce((a,b)=>a.score>=b.score?a:b).y;const bits=Array.from({length:w},(_,x)=>[-1,0,1].some(d=>edge(x,y+d)));for(let x=1;x<w-1;x++)if(!bits[x]&&bits[x-1]){let e=x;while(e<w&&!bits[e]&&e-x<=4)e++;if(e<w&&bits[e]&&e-x<=4)for(let k=x;k<e;k++)bits[k]=true}
  const boxes=[];for(let x=0;x<w;){if(!bits[x]){x++;continue}let e=x+1;while(e<w&&bits[e])e++;if(e-x>=60&&e-x<=112)boxes.push({x,y,w:e-x});x=e}
@@ -28,12 +28,42 @@ function gradeEvidence(c,x=0,y=0){
 }
 let ocrPromise=null;
 async function ocrWorker(){if(!ocrPromise)ocrPromise=(async()=>{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});const worker=await window.Tesseract.createWorker("eng",1,{logger:()=>{}});await worker.setParameters({tessedit_char_whitelist:"0123456789",tessedit_pageseg_mode:7});return worker})().catch(e=>{ocrPromise=null;throw e});return ocrPromise}
-async function ocrLevel(c,x,y,worker){
- function prep(left,top,width,height,threshold){const crop=sample(c,left,top,width,height,width*5,height*5),ctx=crop.getContext("2d"),im=ctx.getImageData(0,0,crop.width,crop.height);for(let n=0;n<im.data.length;n+=4){const r=im.data[n],g=im.data[n+1],b=im.data[n+2],v=Math.min(r,g,b)>threshold&&Math.max(r,g,b)-Math.min(r,g,b)<75?0:255;im.data[n]=im.data[n+1]=im.data[n+2]=v}ctx.putImageData(im,0,0);const out=canvas(crop.width+24,crop.height+24),o=out.getContext("2d");o.fillStyle="#fff";o.fillRect(0,0,out.width,out.height);o.drawImage(crop,12,12);return out}
- const vals=[];await worker.setParameters({tessedit_char_whitelist:"Lv.0123456789",tessedit_pageseg_mode:7});
- for(const t of [145,175]){const {data}=await worker.recognize(prep(19,52,70,19,t));const m=data.text.replace(/\s/g,"").match(/^[Ll][vV]\.?(\d{1,3})$/);if(m&&Number(m[1])>=1&&Number(m[1])<=175){const v=Number(m[1]);vals.push(v);if(data.confidence>=85)return v}}
- if(vals.length>=2&&vals.every(v=>v===vals[0]))return vals[0];return null
+// Compare complete-label and digits-only OCR passes: confidence alone is
+// unreliable for the outlined in-game font.
+const levelPasses=[
+ {box:[20,53,60,17],threshold:175,psm:7,kind:"label"},
+ {box:[43,53,38,16],threshold:145,psm:8,kind:"digits"},
+ {box:[20,53,60,17],threshold:145,psm:7,kind:"label"},
+ {box:[43,53,38,16],threshold:175,psm:8,kind:"digits"},
+ {box:[40,53,34,16],threshold:165,psm:7,kind:"digits"},
+ {box:[19,54,53,15],threshold:160,psm:7,kind:"label"},
+ {box:[40,54,34,15],threshold:155,psm:8,kind:"digits"},
+ {box:[40,54,36,14],threshold:180,psm:8,kind:"digits"}
+];
+function parseLevel(text,kind){const clean=String(text||"").replace(/\s/g,"").replace(/^\.+|\.+$/g,"");const m=kind==="label"?clean.match(/^(?:[Ll][vV]?|[vV])\.?([1-9]\d{0,2})$/):clean.match(/^([1-9]\d{0,2})$/);const v=m?Number(m[1]):0;return Number.isInteger(v)&&v>=1&&v<=175?v:null}
+function levelConsensus(readings,final=false){
+ const groups=new Map();
+ for(const r of readings){if(r.value===null)continue;const g=groups.get(r.value)||{value:r.value,count:0,kinds:new Set(),best:0};g.count++;g.kinds.add(r.kind);g.best=Math.max(g.best,r.confidence||0);groups.set(r.value,g)}
+ const ranked=[...groups.values()].sort((a,b)=>b.count-a.count||b.kinds.size-a.kinds.size||b.best-a.best);
+ if(!ranked.length)return null;
+ // A missing leading digit can turn 175 into 75 or 5. Do not select
+ // a short suffix if another pass reads a plausible longer value.
+ const eligible=ranked.filter(g=>!ranked.some(o=>o.value!==g.value&&String(o.value).length>String(g.value).length&&String(o.value).endsWith(String(g.value))));
+ const best=eligible[0];if(!best)return null;
+ const other=eligible[1];
+ if(other&&other.count>=best.count)return null;
+ if(!final)return best.count>=3&&best.kinds.size===2&&(!other||best.count>=other.count+2)?best.value:null;
+ if(best.count>=2&&(best.kinds.size===2||best.count>=3)&&(!other||best.count>=other.count+1))return best.value;
+ return null
 }
-async function scan(file,pack,onProgress=()=>{},useOCR=false){const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}if(img.width<350||img.height<300)throw Error("layout");const c=canvas(WIDTH,Math.round(img.height*WIDTH/img.width));if(c.height>3000)throw Error("layout");c.getContext("2d").drawImage(img,0,0,c.width,c.height);const ys=detectRows(c);if(!ys.length)throw Error("layout");const refs=await templates(pack);if(!refs.length)throw Error("templates");const teams=[];let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}for(let t=0;t<ys.length;t++){const cards=[];for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=ys[t][j],card=sample(c,b.x,b.y,b.w,Math.round(b.w*1.04),92,96),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}cards.push({...m,...e,level,weapon:m.kind==="ew30"?30:e.red?20:null,weaponMinimum:m.kind!=="ew30"&&e.red,thumb:card.toDataURL("image/webp",.82)})}teams.push(cards)}onProgress(ys.length*5,ys.length*5);return {teams,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}}
-return {scan,detectRows,match,gradeEvidence,templates};
+function levelCrop(c,pass){const [left,top,width,height]=pass.box,crop=sample(c,left,top,width,height,width*5,height*5),ctx=crop.getContext("2d"),im=ctx.getImageData(0,0,crop.width,crop.height);for(let n=0;n<im.data.length;n+=4){const r=im.data[n],g=im.data[n+1],b=im.data[n+2],v=Math.min(r,g,b)>pass.threshold&&Math.max(r,g,b)-Math.min(r,g,b)<75?0:255;im.data[n]=im.data[n+1]=im.data[n+2]=v}ctx.putImageData(im,0,0);const out=canvas(crop.width+24,crop.height+24),o=out.getContext("2d");o.fillStyle="#fff";o.fillRect(0,0,out.width,out.height);o.drawImage(crop,12,12);return out}
+async function ocrLevel(c,x,y,worker){
+ const readings=[];
+ for(let n=0;n<levelPasses.length;n++){const pass=levelPasses[n];try{await worker.setParameters({tessedit_char_whitelist:pass.kind==="label"?"Lv.0123456789":"0123456789",tessedit_pageseg_mode:pass.psm});const {data}=await worker.recognize(levelCrop(c,pass));readings.push({value:parseLevel(data.text,pass.kind),kind:pass.kind,confidence:data.confidence});}catch(e){}
+ if(n>=2){const value=levelConsensus(readings,false);if(value!==null)return value}
+ }return levelConsensus(readings,true)
+}
+function locateCards(img){let best=null;for(const width of [567,850,425,1134]){const height=Math.round(img.height*width/img.width);if(height<200||height>4000)continue;const c=canvas(width,height);c.getContext("2d").drawImage(img,0,0,width,height);const rows=detectRows(c);if(!best||rows.length>best.rows.length)best={rows,scale:img.width/width};if(rows.length===3)break}return best}
+async function scan(file,pack,onProgress=()=>{},useOCR=false){const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}if(img.width<350||img.height<300)throw Error("layout");const layout=locateCards(img);if(!layout?.rows.length)throw Error("layout");const ys=layout.rows,scale=layout.scale,refs=await templates(pack);if(!refs.length)throw Error("templates");const teams=[];let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}for(let t=0;t<ys.length;t++){const cards=[];for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=ys[t][j],card=sample(img,Math.round(b.x*scale),Math.round(b.y*scale),Math.round(b.w*scale),Math.round(b.w*scale*1.04),92,96),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}cards.push({...m,...e,level,weapon:m.kind==="ew30"?30:e.red?20:null,weaponMinimum:m.kind!=="ew30"&&e.red,thumb:card.toDataURL("image/webp",.82)})}teams.push(cards)}onProgress(ys.length*5,ys.length*5);return {teams,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}}
+return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus};
 })();
