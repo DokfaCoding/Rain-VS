@@ -393,7 +393,8 @@ const translations = {
     "Tu peux exporter ta sauvegarde depuis les paramètres.": "Tu peux exporter ta sauvegarde depuis les paramètres.",
     "Aucune donnée de progression n’est inventée.": "Aucune donnée de progression n’est inventée.",
     "Ta configuration est enregistrée.": "Ta configuration est enregistrée.",
-    "Les équipes supplémentaires existantes sont conservées.": "Les équipes supplémentaires existantes sont conservées."
+    "Les équipes supplémentaires existantes sont conservées.": "Les équipes supplémentaires existantes sont conservées.",
+    "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.": "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -788,7 +789,8 @@ const translations = {
     "Tu peux exporter ta sauvegarde depuis les paramètres.": "You can export your backup from Settings.",
     "Aucune donnée de progression n’est inventée.": "No progress data is assumed.",
     "Ta configuration est enregistrée.": "Your setup is saved.",
-    "Les équipes supplémentaires existantes sont conservées.": "Existing additional teams are preserved."
+    "Les équipes supplémentaires existantes sont conservées.": "Existing additional teams are preserved.",
+    "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.": "If the selected faction is already in use, the two teams automatically swap positions."
   }
 };
 const languageKey="rain.hero.language.v1";
