@@ -675,7 +675,9 @@ const translations = {
     "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.",
     "Fragments d’éveil (étoile suivante)": "Fragments d’éveil (étoile suivante)",
     "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.": "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.",
-    "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Fragments d’éveil invalides pour ce nombre d’étoiles."
+    "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Fragments d’éveil invalides pour ce nombre d’étoiles.",
+    "Héros UR de base": "Héros UR de base",
+    "Héros promus UR": "Héros promus UR"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1352,7 +1354,9 @@ const translations = {
     "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Level suggested using community contributions. Verify the value.",
     "Fragments d’éveil (étoile suivante)": "Awakening fragments (next star)",
     "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.": "Enter 1 to 4 fragments for a zero-star awakening, or leave the number unknown.",
-    "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Invalid awakening fragments for this star count."
+    "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Invalid awakening fragments for this star count.",
+    "Héros UR de base": "Original UR heroes",
+    "Héros promus UR": "Promoted UR heroes"
   }
 };
 const languageKey="rain.hero.language.v1";
