@@ -549,7 +549,8 @@ const translations = {
     "Objectifs au plafond actuel": "Objectifs au plafond actuel",
     "Objectifs au plafond futur": "Objectifs au plafond futur",
     "Compétences actuelles": "Compétences actuelles",
-    "Fragments restants": "Fragments restants"
+    "Fragments restants": "Fragments restants",
+    "Maximiser les compétences": "Maximiser les compétences"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1100,7 +1101,8 @@ const translations = {
     "Objectifs au plafond actuel": "Targets to current cap",
     "Objectifs au plafond futur": "Targets to future cap",
     "Compétences actuelles": "Current skills",
-    "Fragments restants": "Remaining shards"
+    "Fragments restants": "Remaining shards",
+    "Maximiser les compétences": "Maximize skills"
   }
 };
 const languageKey="rain.hero.language.v1";
