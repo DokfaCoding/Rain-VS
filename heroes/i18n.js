@@ -471,7 +471,10 @@ const translations = {
     "Suzerain détecté : il est exclu des héros. Complète le dernier portrait si celui-ci est coupé.": "Suzerain détecté : il est exclu des héros. Complète le dernier portrait si celui-ci est coupé.",
     "Portrait coupé : renseigne le héros et ses données manuellement.": "Portrait coupé : renseigne le héros et ses données manuellement.",
     "Une quatrième équipe peut également être importée si ses cinq portraits sont visibles.": "Une quatrième équipe peut également être importée si ses cinq portraits sont visibles.",
-    "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.": "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées."
+    "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.": "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.",
+    "Portrait proposé : ": "Portrait proposé : ",
+    "Niveau différent des quatre autres héros de cette équipe. Vérifie la valeur sur la capture.": "Niveau différent des quatre autres héros de cette équipe. Vérifie la valeur sur la capture.",
+    "Autre lecture OCR : ": "Autre lecture OCR : "
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -944,7 +947,10 @@ const translations = {
     "Suzerain détecté : il est exclu des héros. Complète le dernier portrait si celui-ci est coupé.": "Overlord detected: it is excluded from the heroes. Complete the last portrait if it is cropped.",
     "Portrait coupé : renseigne le héros et ses données manuellement.": "Cropped portrait: enter the hero and its data manually.",
     "Une quatrième équipe peut également être importée si ses cinq portraits sont visibles.": "A fourth team can also be imported if all five portraits are visible.",
-    "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.": "Selected teams will be replaced by the reviewed formations. Other teams and unentered data are preserved."
+    "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.": "Selected teams will be replaced by the reviewed formations. Other teams and unentered data are preserved.",
+    "Portrait proposé : ": "Suggested portrait: ",
+    "Niveau différent des quatre autres héros de cette équipe. Vérifie la valeur sur la capture.": "Level differs from the other four heroes in this squad. Check the value in the screenshot.",
+    "Autre lecture OCR : ": "Alternative OCR reading: "
   }
 };
 const languageKey="rain.hero.language.v1";
