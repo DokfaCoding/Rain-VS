@@ -651,7 +651,12 @@ const translations = {
     "Le fichier contient uniquement les portraits recadrés, les lectures et les valeurs vérifiées. Ni capture complète, ni sauvegarde, ni nom de joueur. Transmets-le au responsable du projet si tu le souhaites.": "Le fichier contient uniquement les portraits recadrés, les lectures et les valeurs vérifiées. Ni capture complète, ni sauvegarde, ni nom de joueur. Transmets-le au responsable du projet si tu le souhaites.",
     "Les valeurs inconnues et les estimations sont identifiées séparément.": "Les valeurs inconnues et les estimations sont identifiées séparément.",
     "Échantillon OCR téléchargé.": "Échantillon OCR téléchargé.",
-    "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.": "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée."
+    "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.": "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.",
+    "Niveau non visible : estimé d’après les quatre autres héros de l’équipe. Vérifie-le en jeu si nécessaire.": "Niveau non visible : estimé d’après les quatre autres héros de l’équipe. Vérifie-le en jeu si nécessaire.",
+    "Niveau estimé, à vérifier": "Niveau estimé, à vérifier",
+    "Confirmer le niveau": "Confirmer le niveau",
+    "Éveil détecté : nombre d’étoiles visible au minimum, le reste est masqué.": "Éveil détecté : nombre d’étoiles visible au minimum, le reste est masqué.",
+    "Icône de faction visible : statut EW proposé à vérifier.": "Icône de faction visible : statut EW proposé à vérifier."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1304,7 +1309,12 @@ const translations = {
     "Le fichier contient uniquement les portraits recadrés, les lectures et les valeurs vérifiées. Ni capture complète, ni sauvegarde, ni nom de joueur. Transmets-le au responsable du projet si tu le souhaites.": "The file contains only cropped hero cards, readings and reviewed values. No full screenshot, save file or player name. Share it with the project maintainer if you wish.",
     "Les valeurs inconnues et les estimations sont identifiées séparément.": "Unknown values and estimates are marked separately.",
     "Échantillon OCR téléchargé.": "OCR sample downloaded.",
-    "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.": "Unable to download the OCR sample. Progress has been saved."
+    "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.": "Unable to download the OCR sample. Progress has been saved.",
+    "Niveau non visible : estimé d’après les quatre autres héros de l’équipe. Vérifie-le en jeu si nécessaire.": "Level not visible: estimated from the other four heroes in the team. Check it in game if needed.",
+    "Niveau estimé, à vérifier": "Estimated level, check if needed",
+    "Confirmer le niveau": "Confirm level",
+    "Éveil détecté : nombre d’étoiles visible au minimum, le reste est masqué.": "Awakening detected: visible stars are a lower bound; the remainder is hidden.",
+    "Icône de faction visible : statut EW proposé à vérifier.": "Visible faction icon: suggested EW status to review."
   }
 };
 const languageKey="rain.hero.language.v1";
