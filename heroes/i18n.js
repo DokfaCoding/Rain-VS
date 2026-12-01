@@ -644,7 +644,14 @@ const translations = {
     "Héros actuel": "Héros actuel",
     "Retirer le héros": "Retirer le héros",
     "Promu": "Promu",
-    "Autres raretés": "Autres raretés"
+    "Autres raretés": "Autres raretés",
+    "Portrait partiel : identité proposée à vérifier. Les données masquées restent à compléter.": "Portrait partiel : identité proposée à vérifier. Les données masquées restent à compléter.",
+    "Participer à l’amélioration de la reconnaissance": "Participer à l’amélioration de la reconnaissance",
+    "Exporter un échantillon OCR après validation (facultatif)": "Exporter un échantillon OCR après validation (facultatif)",
+    "Le fichier contient uniquement les portraits recadrés, les lectures et les valeurs vérifiées. Ni capture complète, ni sauvegarde, ni nom de joueur. Transmets-le au responsable du projet si tu le souhaites.": "Le fichier contient uniquement les portraits recadrés, les lectures et les valeurs vérifiées. Ni capture complète, ni sauvegarde, ni nom de joueur. Transmets-le au responsable du projet si tu le souhaites.",
+    "Les valeurs inconnues et les estimations sont identifiées séparément.": "Les valeurs inconnues et les estimations sont identifiées séparément.",
+    "Échantillon OCR téléchargé.": "Échantillon OCR téléchargé.",
+    "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.": "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1290,7 +1297,14 @@ const translations = {
     "Héros actuel": "Current hero",
     "Retirer le héros": "Remove hero",
     "Promu": "Promoted",
-    "Autres raretés": "Other rarities"
+    "Autres raretés": "Other rarities",
+    "Portrait partiel : identité proposée à vérifier. Les données masquées restent à compléter.": "Partial portrait: verify the suggested identity. Hidden data must still be entered.",
+    "Participer à l’amélioration de la reconnaissance": "Help improve recognition",
+    "Exporter un échantillon OCR après validation (facultatif)": "Export an OCR sample after validation (optional)",
+    "Le fichier contient uniquement les portraits recadrés, les lectures et les valeurs vérifiées. Ni capture complète, ni sauvegarde, ni nom de joueur. Transmets-le au responsable du projet si tu le souhaites.": "The file contains only cropped hero cards, readings and reviewed values. No full screenshot, save file or player name. Share it with the project maintainer if you wish.",
+    "Les valeurs inconnues et les estimations sont identifiées séparément.": "Unknown values and estimates are marked separately.",
+    "Échantillon OCR téléchargé.": "OCR sample downloaded.",
+    "Impossible de télécharger l’échantillon OCR. La progression a été enregistrée.": "Unable to download the OCR sample. Progress has been saved."
   }
 };
 const languageKey="rain.hero.language.v1";
