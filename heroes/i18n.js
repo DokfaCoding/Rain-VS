@@ -340,7 +340,14 @@ const translations = {
     "Héros ajoutés au catalogue : ": "Héros ajoutés au catalogue : ",
     "Ajouter un héros manuellement": "Ajouter un héros manuellement",
     "La présence d’une fiche ne signifie pas que le héros est déjà débloqué en jeu.": "La présence d’une fiche ne signifie pas que le héros est déjà débloqué en jeu.",
-    "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.": "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant."
+    "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.": "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.",
+    "Les portraits de base et leurs variantes sont intégrés à l’application. Aucun import n’est nécessaire.": "Les portraits de base et leurs variantes sont intégrés à l’application. Aucun import n’est nécessaire.",
+    "Importer des portraits personnalisés": "Importer des portraits personnalisés",
+    "Restaurer les portraits intégrés": "Restaurer les portraits intégrés",
+    "Restaurer les portraits intégrés ? Seules les personnalisations de portraits seront effacées.": "Restaurer les portraits intégrés ? Seules les personnalisations de portraits seront effacées.",
+    "Portraits intégrés restaurés.": "Portraits intégrés restaurés.",
+    "Le pack intégré n’a pas pu être chargé. Actualise la page.": "Le pack intégré n’a pas pu être chargé. Actualise la page.",
+    "Les portraits intégrés sont chargés automatiquement ; les personnalisations locales restent prioritaires.": "Les portraits intégrés sont chargés automatiquement ; les personnalisations locales restent prioritaires."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -682,7 +689,14 @@ const translations = {
     "Héros ajoutés au catalogue : ": "Heroes added to catalog: ",
     "Ajouter un héros manuellement": "Add a hero manually",
     "La présence d’une fiche ne signifie pas que le héros est déjà débloqué en jeu.": "A hero profile does not mean the hero is unlocked in game.",
-    "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.": "Reset local progress and settings? Heroes will return to their starting values. Export a backup first."
+    "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.": "Reset local progress and settings? Heroes will return to their starting values. Export a backup first.",
+    "Les portraits de base et leurs variantes sont intégrés à l’application. Aucun import n’est nécessaire.": "Base portraits and variants are bundled with the app. No import is required.",
+    "Importer des portraits personnalisés": "Import custom portraits",
+    "Restaurer les portraits intégrés": "Restore bundled portraits",
+    "Restaurer les portraits intégrés ? Seules les personnalisations de portraits seront effacées.": "Restore bundled portraits? Only custom portraits will be cleared.",
+    "Portraits intégrés restaurés.": "Bundled portraits restored.",
+    "Le pack intégré n’a pas pu être chargé. Actualise la page.": "The bundled pack could not be loaded. Refresh the page.",
+    "Les portraits intégrés sont chargés automatiquement ; les personnalisations locales restent prioritaires.": "Bundled portraits load automatically; local customizations take precedence."
   }
 };
 const languageKey="rain.hero.language.v1";
