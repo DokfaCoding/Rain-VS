@@ -719,7 +719,9 @@ const translations = {
     "À compléter pour estimer": "À compléter pour estimer",
     "Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.": "Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.",
     "Réinitialisation complète : toutes les données locales de Last War Progress Tracker seront supprimées. Cette action est irréversible sans sauvegarde JSON. Les données des autres applications ne sont pas affectées. Continuer ?": "Réinitialisation complète : toutes les données locales de Last War Progress Tracker seront supprimées. Cette action est irréversible sans sauvegarde JSON. Les données des autres applications ne sont pas affectées. Continuer ?",
-    "Suivi de progression · Objectifs · Ressources": "Suivi de progression · Objectifs · Ressources"
+    "Suivi de progression · Objectifs · Ressources": "Suivi de progression · Objectifs · Ressources",
+    "Créé par Dokfa": "Créé par Dokfa",
+    "Bienvenue sur Last War Progress Tracker !": "Bienvenue sur Last War Progress Tracker !"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1440,7 +1442,9 @@ const translations = {
     "À compléter pour estimer": "More information needed for forecast",
     "Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.": "Your progress is stored in this browser. Remember to export a JSON backup. Only voluntary screenshot recognition contributions are sent.",
     "Réinitialisation complète : toutes les données locales de Last War Progress Tracker seront supprimées. Cette action est irréversible sans sauvegarde JSON. Les données des autres applications ne sont pas affectées. Continuer ?": "Factory reset: all local Last War Progress Tracker data will be deleted. This cannot be undone without a JSON backup. Other applications' data is unaffected. Continue?",
-    "Suivi de progression · Objectifs · Ressources": "Progress tracking · Goals · Resources"
+    "Suivi de progression · Objectifs · Ressources": "Progress tracking · Goals · Resources",
+    "Créé par Dokfa": "Created by Dokfa",
+    "Bienvenue sur Last War Progress Tracker !": "Welcome to Last War Progress Tracker!"
   }
 };
 const languageKey="rain.hero.language.v1";
