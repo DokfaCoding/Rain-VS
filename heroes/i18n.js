@@ -329,7 +329,18 @@ const translations = {
     "Tous les héros enregistrés": "Tous les héros enregistrés",
     "Remplissage des données réelles, pas une simulation de dépenses.": "Remplissage des données réelles, pas une simulation de dépenses.",
     "Sous-palier (0–4)": "Sous-palier (0–4)",
-    "Valeurs exactes si décoché : les diminutions seront visibles dans l’aperçu.": "Valeurs exactes si décoché : les diminutions seront visibles dans l’aperçu."
+    "Valeurs exactes si décoché : les diminutions seront visibles dans l’aperçu.": "Valeurs exactes si décoché : les diminutions seront visibles dans l’aperçu.",
+    "Catalogue de héros": "Catalogue de héros",
+    "Héros du catalogue": "Héros du catalogue",
+    "Les 31 héros sont préconfigurés pour les nouveaux comptes, avec leur rareté d’origine, 0 étoile et des compétences au niveau 1.": "Les 31 héros sont préconfigurés pour les nouveaux comptes, avec leur rareté d’origine, 0 étoile et des compétences au niveau 1.",
+    "Compléter le catalogue": "Compléter le catalogue",
+    "Ajouter les héros manquants": "Ajouter les héros manquants",
+    "Tous les héros du catalogue sont présents.": "Tous les héros du catalogue sont présents.",
+    "Les héros manquants sont ajoutés sans modifier les fiches existantes.": "Les héros manquants sont ajoutés sans modifier les fiches existantes.",
+    "Héros ajoutés au catalogue : ": "Héros ajoutés au catalogue : ",
+    "Ajouter un héros manuellement": "Ajouter un héros manuellement",
+    "La présence d’une fiche ne signifie pas que le héros est déjà débloqué en jeu.": "La présence d’une fiche ne signifie pas que le héros est déjà débloqué en jeu.",
+    "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.": "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -660,7 +671,18 @@ const translations = {
     "Tous les héros enregistrés": "All saved heroes",
     "Remplissage des données réelles, pas une simulation de dépenses.": "Enter actual progress, not simulated spending.",
     "Sous-palier (0–4)": "Star tier (0–4)",
-    "Valeurs exactes si décoché : les diminutions seront visibles dans l’aperçu.": "When unchecked, exact values are used and decreases are shown in the preview."
+    "Valeurs exactes si décoché : les diminutions seront visibles dans l’aperçu.": "When unchecked, exact values are used and decreases are shown in the preview.",
+    "Catalogue de héros": "Hero catalog",
+    "Héros du catalogue": "Catalog heroes",
+    "Les 31 héros sont préconfigurés pour les nouveaux comptes, avec leur rareté d’origine, 0 étoile et des compétences au niveau 1.": "All 31 heroes are preconfigured for new accounts, with their original rarity, 0 stars and level 1 skills.",
+    "Compléter le catalogue": "Complete catalog",
+    "Ajouter les héros manquants": "Add missing heroes",
+    "Tous les héros du catalogue sont présents.": "All catalog heroes are present.",
+    "Les héros manquants sont ajoutés sans modifier les fiches existantes.": "Missing heroes are added without changing existing profiles.",
+    "Héros ajoutés au catalogue : ": "Heroes added to catalog: ",
+    "Ajouter un héros manuellement": "Add a hero manually",
+    "La présence d’une fiche ne signifie pas que le héros est déjà débloqué en jeu.": "A hero profile does not mean the hero is unlocked in game.",
+    "Réinitialiser la progression et les paramètres locaux ? Les héros retrouveront leurs valeurs de départ. Exporte une sauvegarde avant.": "Reset local progress and settings? Heroes will return to their starting values. Export a backup first."
   }
 };
 const languageKey="rain.hero.language.v1";
