@@ -12,9 +12,9 @@ function detectRows(c){
  for(let y=10;y<h-85;y++){let score=0;for(let x=0;x<w;x++)if(edge(x,y))score++;if(score>300)candidates.push({y,score})}
  const groups=[];for(const v of candidates){const last=groups[groups.length-1];if(last&&v.y-last[last.length-1].y<=8)last.push(v);else groups.push([v])}
  for(const g of groups){const y=g.reduce((a,b)=>a.score>=b.score?a:b).y;const bits=Array.from({length:w},(_,x)=>[-1,0,1].some(d=>edge(x,y+d)));for(let x=1;x<w-1;x++)if(!bits[x]&&bits[x-1]){let e=x;while(e<w&&!bits[e]&&e-x<=4)e++;if(e<w&&bits[e]&&e-x<=4)for(let k=x;k<e;k++)bits[k]=true}
- const boxes=[];for(let x=0;x<w;){if(!bits[x]){x++;continue}let e=x+1;while(e<w&&bits[e])e++;if(e-x>=60&&e-x<=112)boxes.push({x,y,w:e-x});x=e}
- if(boxes.length===5&&boxes.every((b,i)=>!i||Math.abs(b.w-boxes[0].w)<10&&Math.abs((b.x-boxes[i-1].x)-(boxes[1].x-boxes[0].x))<12))rows.push(boxes)
- }return rows.slice(0,3)
+ const boxes=[],runs=[];for(let x=0;x<w;){if(!bits[x]){x++;continue}let e=x+1;while(e<w&&bits[e])e++;if(e-x>=25)runs.push({x,y,w:e-x});if(e-x>=60&&e-x<=112)boxes.push({x,y,w:e-x});x=e}
+ if((boxes.length===5||boxes.length===6)&&boxes.every((b,i)=>!i||Math.abs(b.w-boxes[0].w)<10&&Math.abs((b.x-boxes[i-1].x)-(boxes[1].x-boxes[0].x))<12)){const spacing=boxes[1].x-boxes[0].x,last=boxes[boxes.length-1];boxes.partialNext=runs.find(b=>b.w<60&&Math.abs(b.x-last.x-spacing)<12)||null;rows.push(boxes)}
+ }return rows.slice(0,4)
 }
 function normalize(v){let mean=0;for(const x of v)mean+=x;mean/=v.length;let power=0;for(let j=0;j<v.length;j++){v[j]-=mean;power+=v[j]*v[j]}const n=Math.sqrt(power)||1;for(let j=0;j<v.length;j++)v[j]/=n;return v}
 async function templates(pack){const items=[];for(const [kind,group] of [["base",pack.portraits],...Object.entries(pack.variants||{})])for(const [id,url] of Object.entries(group)){try{const img=await load(url);const scales=[];for(const size of [14,16,18,20,22,24,27,30,34,38]){const c=canvas(size,size);c.getContext("2d").drawImage(img,0,0,size,size);scales.push({size,v:gray(c)})}items.push({id,kind,scales})}catch(e){}}return items}
@@ -63,7 +63,22 @@ async function ocrLevel(c,x,y,worker){
  if(n>=2){const value=levelConsensus(readings,false);if(value!==null)return value}
  }return levelConsensus(readings,true)
 }
-function locateCards(img){let best=null;for(const width of [567,850,425,1134]){const height=Math.round(img.height*width/img.width);if(height<200||height>4000)continue;const c=canvas(width,height);c.getContext("2d").drawImage(img,0,0,width,height);const rows=detectRows(c);if(!best||rows.length>best.rows.length)best={rows,scale:img.width/width};if(rows.length===3)break}return best}
-async function scan(file,pack,onProgress=()=>{},useOCR=false){const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}if(img.width<350||img.height<300)throw Error("layout");const layout=locateCards(img);if(!layout?.rows.length)throw Error("layout");const ys=layout.rows,scale=layout.scale,refs=await templates(pack);if(!refs.length)throw Error("templates");const teams=[];let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}for(let t=0;t<ys.length;t++){const cards=[];for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=ys[t][j],card=sample(img,Math.round(b.x*scale),Math.round(b.y*scale),Math.round(b.w*scale),Math.round(b.w*scale*1.04),92,96),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}cards.push({...m,...e,level,weapon:m.kind==="ew30"?30:e.red?20:null,weaponMinimum:m.kind!=="ew30"&&e.red,thumb:card.toDataURL("image/webp",.82)})}teams.push(cards)}onProgress(ys.length*5,ys.length*5);return {teams,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}}
-return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus};
+function locateCards(img){let best=null;for(const width of [567,850,425,1134]){const height=Math.round(img.height*width/img.width);if(height<200||height>4000)continue;const c=canvas(width,height);c.getContext("2d").drawImage(img,0,0,width,height);const rows=detectRows(c);if(!best||rows.length>best.rows.length)best={rows,scale:img.width/width};if(rows.length===4)break}return best}
+function overlordBadge(c){const a=rgb(c),w=c.width;let gold=0,blue=0,total=0;for(let y=4;y<29;y++)for(let x=4;x<26;x++){const n=(y*w+x)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>150&&g>95&&g>r*.5&&b<g*.75&&r>b*1.4)gold++;if(b>r*1.1&&b>g*.95&&b>100)blue++;total++}return gold/total>.42&&blue/total<.20}
+function heroBoxes(boxes,hasOverlord){if(hasOverlord)return boxes.slice(1,6);if(boxes.length!==5)throw Error("layout");return boxes.slice()}
+async function scan(file,pack,onProgress=()=>{},useOCR=false){
+ const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}
+ if(img.width<350||img.height<300)throw Error("layout");const layout=locateCards(img);if(!layout?.rows.length)throw Error("layout");
+ const ys=layout.rows,scale=layout.scale,refs=await templates(pack);if(!refs.length)throw Error("templates");const teams=[],overlordRows=[];
+ const cardFor=b=>sample(img,Math.round(b.x*scale),Math.round(b.y*scale),Math.round(b.w*scale),Math.round(b.w*scale*1.04),92,96);
+ let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}
+ for(let t=0;t<ys.length;t++){const row=ys[t],hasOverlord=overlordBadge(cardFor(row[0])),boxes=heroBoxes(row,hasOverlord),cards=[];if(hasOverlord)overlordRows.push(t+1);
+ for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=boxes[j];
+ if(!b){let thumb="";if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04);thumb=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96).toDataURL("image/webp",.82)}cards.push({id:"",kind:"",candidate:"",uncertain:true,cropped:true,grade:null,stars:null,ew:null,red:false,level:null,weapon:null,weaponMinimum:false,thumb});continue}
+ const card=cardFor(b),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}
+ cards.push({...m,...e,level,weapon:m.kind==="ew30"?30:e.red?20:null,weaponMinimum:m.kind!=="ew30"&&e.red,thumb:card.toDataURL("image/webp",.82)})}
+ teams.push(cards)}
+ onProgress(ys.length*5,ys.length*5);return {teams,overlordRows,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}
+}
+return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes};
 })();
