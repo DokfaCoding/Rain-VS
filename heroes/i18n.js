@@ -465,7 +465,13 @@ const translations = {
     "Si nécessaire, retire les autres équipes de la défense et le Suzerain de la formation.": "Si nécessaire, retire les autres équipes de la défense et le Suzerain de la formation.",
     "Prends une capture avec les 15 portraits entièrement visibles.": "Prends une capture avec les 15 portraits entièrement visibles.",
     "Attention : le numéro d’emplacement d’une escouade n’est pas sa priorité. Ta T2 peut utiliser l’emplacement 4. L’import suit l’ordre de défense affiché, pas le numéro d’emplacement.": "Attention : le numéro d’emplacement d’une escouade n’est pas sa priorité. Ta T2 peut utiliser l’emplacement 4. L’import suit l’ordre de défense affiché, pas le numéro d’emplacement.",
-    "Clique sur la capture pour l’agrandir.": "Clique sur la capture pour l’agrandir."
+    "Clique sur la capture pour l’agrandir.": "Clique sur la capture pour l’agrandir.",
+    "Une quatrième équipe est détectée. Tu peux choisir de l’importer ou de l’ignorer.": "Une quatrième équipe est détectée. Tu peux choisir de l’importer ou de l’ignorer.",
+    "Importer aussi la T4": "Importer aussi la T4",
+    "Suzerain détecté : il est exclu des héros. Complète le dernier portrait si celui-ci est coupé.": "Suzerain détecté : il est exclu des héros. Complète le dernier portrait si celui-ci est coupé.",
+    "Portrait coupé : renseigne le héros et ses données manuellement.": "Portrait coupé : renseigne le héros et ses données manuellement.",
+    "Une quatrième équipe peut également être importée si ses cinq portraits sont visibles.": "Une quatrième équipe peut également être importée si ses cinq portraits sont visibles.",
+    "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.": "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -932,7 +938,13 @@ const translations = {
     "Si nécessaire, retire les autres équipes de la défense et le Suzerain de la formation.": "If needed, remove other squads from defense and the Overlord from the formation.",
     "Prends une capture avec les 15 portraits entièrement visibles.": "Take a screenshot with all 15 portraits fully visible.",
     "Attention : le numéro d’emplacement d’une escouade n’est pas sa priorité. Ta T2 peut utiliser l’emplacement 4. L’import suit l’ordre de défense affiché, pas le numéro d’emplacement.": "Note: a squad's slot number is not its priority. Your T2 may use slot 4. Import follows the displayed defense order, not the slot number.",
-    "Clique sur la capture pour l’agrandir.": "Click the screenshot to enlarge it."
+    "Clique sur la capture pour l’agrandir.": "Click the screenshot to enlarge it.",
+    "Une quatrième équipe est détectée. Tu peux choisir de l’importer ou de l’ignorer.": "A fourth team was detected. You can choose to import or ignore it.",
+    "Importer aussi la T4": "Also import T4",
+    "Suzerain détecté : il est exclu des héros. Complète le dernier portrait si celui-ci est coupé.": "Overlord detected: it is excluded from the heroes. Complete the last portrait if it is cropped.",
+    "Portrait coupé : renseigne le héros et ses données manuellement.": "Cropped portrait: enter the hero and its data manually.",
+    "Une quatrième équipe peut également être importée si ses cinq portraits sont visibles.": "A fourth team can also be imported if all five portraits are visible.",
+    "Les équipes sélectionnées seront remplacées par les formations vérifiées. Les autres équipes et les données non renseignées sont conservées.": "Selected teams will be replaced by the reviewed formations. Other teams and unentered data are preserved."
   }
 };
 const languageKey="rain.hero.language.v1";
