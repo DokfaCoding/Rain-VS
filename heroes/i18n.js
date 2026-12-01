@@ -677,7 +677,8 @@ const translations = {
     "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.": "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.",
     "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Fragments d’éveil invalides pour ce nombre d’étoiles.",
     "Héros UR de base": "Héros UR de base",
-    "Héros promus UR": "Héros promus UR"
+    "Héros promus UR": "Héros promus UR",
+    "Automatique (appareil)": "Automatique (appareil)"
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1356,11 +1357,14 @@ const translations = {
     "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.": "Enter 1 to 4 fragments for a zero-star awakening, or leave the number unknown.",
     "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Invalid awakening fragments for this star count.",
     "Héros UR de base": "Original UR heroes",
-    "Héros promus UR": "Promoted UR heroes"
+    "Héros promus UR": "Promoted UR heroes",
+    "Automatique (appareil)": "Automatic (device)"
   }
 };
 const languageKey="rain.hero.language.v1";
-let language="fr";try{const saved=localStorage.getItem(languageKey);language=["fr","en"].includes(saved)?saved:((navigator.language||"fr").toLowerCase().startsWith("fr")?"fr":"en")}catch(e){}
+function detectLanguage(nav=navigator){const list=[...(Array.isArray(nav.languages)?nav.languages:[]),nav.language,nav.userLanguage].filter(x=>typeof x==="string");return list.some(x=>/^fr(?:[-_]|$)/i.test(x))?"fr":"en"}
+let languageMode="auto";try{const saved=localStorage.getItem(languageKey);if(["fr","en"].includes(saved))languageMode=saved}catch(e){}
+let language=languageMode==="auto"?detectLanguage():languageMode;
 function tr(key){return translations[language]?.[key]??translations.fr[key]??key}
 function locale(){return language==="fr"?"fr-FR":"en-US"}
-function setLanguage(value){if(!Object.hasOwn(translations,value))return;language=value;try{localStorage.setItem(languageKey,value)}catch(e){}}
+function setLanguage(value){if(value!=="auto"&&!Object.hasOwn(translations,value))return;languageMode=value;language=value==="auto"?detectLanguage():value;try{localStorage.setItem(languageKey,value)}catch(e){}}
