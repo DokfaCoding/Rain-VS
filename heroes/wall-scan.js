@@ -21,12 +21,19 @@ async function templates(pack){const items=[];for(const [kind,group] of [["base"
 // Independently cropped wall reference for promoted Sarah; not an additional skin.
 const sarahWallReference=normalize(Float32Array.from([178,191,207,208,195,192,164,166,183,200,211,213,182,172,163,180,186,163,176,189,208,214,212,211,124,61,98,163,126,105,124,131,146,183,204,207,45,97,208,238,207,166,172,172,140,112,129,159,77,175,229,230,230,200,170,163,138,137,164,148,115,188,194,184,208,213,222,167,98,163,149,176,127,146,115,158,145,170,219,120,75,174,163,186,131,104,89,104,120,204,171,76,74,179,202,187,123,147,151,145,177,171,116,76,72,142,184,115,83,132,169,139,116,121,133,75,68,73,73,83]));
 function wallReferenceScore(q){let dot=0;for(let n=0;n<N;n++)dot+=q[n]*sarahWallReference[n];return dot}
+// Wall-specific Swift references, independent of the catalog portrait framing.
+const swiftWall30=normalize(Float32Array.from([71,62,73,86,91,83,47,29,51,110,105,64,73,79,92,110,108,85,61,25,18,47,48,22,84,77,107,157,161,138,115,80,36,13,15,19,127,136,172,179,164,169,215,213,170,57,14,24,126,145,200,194,173,122,188,218,188,104,67,77,91,157,213,192,167,152,179,149,103,73,85,92,144,185,216,215,202,182,174,90,90,68,76,94,138,180,183,192,203,189,175,93,100,52,76,101,108,170,168,154,160,149,108,87,105,78,100,130,92,137,178,214,196,145,73,60,88,74,97,167]));
+const swiftWallBase=normalize(Float32Array.from([148,106,106,120,110,79,44,48,108,144,150,153,150,105,87,105,124,146,128,87,88,120,142,152,138,118,99,157,205,221,216,186,112,63,38,51,130,126,156,168,157,177,208,201,158,58,24,63,109,132,187,189,162,113,187,205,170,86,58,71,77,150,206,184,151,141,174,146,95,62,78,83,127,177,212,212,196,177,166,75,78,55,71,83,126,173,183,191,199,184,167,78,85,41,63,90,103,164,162,147,159,147,112,79,94,64,83,115,89,140,174,198,167,115,53,61,79,62,95,165]));
+function correlation(q,ref){let d=0;for(let n=0;n<N;n++)d+=q[n]*ref[n];return d}
+function swiftWallVariant(q){const a=correlation(q,swiftWall30),b=correlation(q,swiftWallBase);return a>=.90&&a-b>=.12?"ew30":b>=.90&&b-a>=.12?"base":""}
 function match(c,x,y,refs){const q=normalize(gray(sample(c,x+25,y+9,51,40,W,H))),scores=[];for(const ref of refs){let best=-1;for(const {size:s,v} of ref.scales){for(let yy=0;yy<=s-H;yy++){for(let xx=0;xx<=s-W;xx++){let sum=0,sq=0,dot=0,n=0;for(let j=0;j<H;j++){let off=(yy+j)*s+xx;for(let k=0;k<W;k++){const a=v[off+k];sum+=a;sq+=a*a;dot+=a*q[n++]}}const den=Math.sqrt(Math.max(0,sq-sum*sum/N));if(den>1)best=Math.max(best,dot/den)}}}scores.push({id:ref.id,kind:ref.kind,score:best})}scores.sort((a,b)=>b.score-a.score);const best=scores[0],other=scores.find(s=>s.id!==best?.id),variant=scores.find(s=>s.id===best?.id&&s.kind!==best?.kind);const clear=best&&best.score>=.72&&best.score-(other?.score??0)>=.065;
 const sarahScore=wallReferenceScore(q),otherHero=scores.find(s=>s.id!=="sarah");
 // Only help an uncertain identification or confirm Sarah's promoted variant.
 // Never replace a confident identification of another hero.
 if((!clear||best.id==="sarah")&&sarahScore>=.90&&sarahScore-(otherHero?.score??0)>=.10)return {id:"sarah",candidate:"sarah",kind:"promoted",score:Math.round(sarahScore*100),uncertain:false};
-return {id:clear?best.id:"",candidate:best?.id||"",kind:clear&&best.score>=.86&&best.score-(variant?.score??0)>=.10?best.kind:"",score:Math.round((best?.score||0)*100),uncertain:!clear}}
+let kind=clear&&best.score>=.86&&best.score-(variant?.score??0)>=.10?best.kind:"";
+if(clear&&best.id==="swift"){const v=swiftWallVariant(normalize(gray(sample(c,x+26,y+5,55,46,W,H))));if(v)kind=v}
+return {id:clear?best.id:"",candidate:best?.id||"",kind,score:Math.round((best?.score||0)*100),uncertain:!clear}}
 function colors(c,x,y,w,h){const a=rgb(sample(c,x,y,w,h,w,h));let red=0,gold=0,white=0;for(let n=0;n<a.length;n+=4){const r=a[n],g=a[n+1],b=a[n+2];if(r>140&&r>1.6*g&&r>1.4*b)red++;if(r>150&&g>115&&r>1.25*b&&g>1.4*b)gold++;if(r>170&&g>170&&b>170&&Math.max(r,g,b)-Math.min(r,g,b)<35)white++}return {red:red/(w*h),gold:gold/(w*h),white:white/(w*h)}}
 // Read awakening independently of the ordinary grade. The last red star
 // may be partly filled and must not prevent recognizing the unlocked awakening.
@@ -89,6 +96,7 @@ async function retryLevel(c,worker){
 function locateCards(img){let best=null;for(const width of [567,850,425,1134]){const height=Math.round(img.height*width/img.width);if(height<200||height>4000)continue;const c=canvas(width,height);c.getContext("2d").drawImage(img,0,0,width,height);const rows=detectRows(c);if(!best||rows.length>best.rows.length)best={rows,scale:img.width/width};if(rows.length===4)break}return best}
 function overlordBadge(c){const a=rgb(c),w=c.width;let gold=0,blue=0,total=0;for(let y=4;y<29;y++)for(let x=4;x<26;x++){const n=(y*w+x)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>150&&g>95&&g>r*.5&&b<g*.75&&r>b*1.4)gold++;if(b>r*1.1&&b>g*.95&&b>100)blue++;total++}return gold/total>.42&&blue/total<.20}
 function heroBoxes(boxes,hasOverlord){if(hasOverlord)return boxes.slice(1,6);if(boxes.length!==5)throw Error("layout");return boxes.slice()}
+function weaponEvidence(m,e){const exact=m.kind==="ew30"&&!!m.id&&!(m.id==="tesla"&&e.red);return exact?{grade:5,ew:true,weapon:30,weaponMinimum:false}:{weapon:e.red?20:null,weaponMinimum:!!e.red}}
 async function scan(file,pack,onProgress=()=>{},useOCR=false){
  const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}
  if(img.width<350||img.height<300)throw Error("layout");const layout=locateCards(img);if(!layout?.rows.length)throw Error("layout");
@@ -99,12 +107,12 @@ async function scan(file,pack,onProgress=()=>{},useOCR=false){
  for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=boxes[j];
  if(!b){let thumb="";if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04);thumb=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96).toDataURL("image/webp",.82)}cards.push({id:"",kind:"",candidate:"",uncertain:true,cropped:true,grade:null,stars:null,ew:null,red:false,level:null,weapon:null,weaponMinimum:false,thumb});continue}
  const card=cardFor(b),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}
- cards.push({...m,...e,level,weapon:m.kind==="ew30"?30:e.red?20:null,weaponMinimum:m.kind!=="ew30"&&e.red,thumb:card.toDataURL("image/webp",.82)})}
+ cards.push({...m,...e,...weaponEvidence(m,e),level,thumb:card.toDataURL("image/webp",.82)})}
  // Retry missing and atypical readings directly from the original capture,
  // without guessing a level from neighboring heroes.
  if(worker)for(let j=0;j<cards.length;j++){const h=cards[j],b=boxes[j];if(!b)continue;const atypical=levelOutlier(cards,j);if(h.level!==null&&!atypical)continue;let retry=null;try{retry=await retryLevel(cardFor(b,2),worker)}catch(e){}if(h.level===null){if(retry!==null)h.level=retry}else if(atypical){h.levelReview=true;if(retry!==null&&retry!==h.level)h.levelAlternative=retry}}
  teams.push(cards)}
  onProgress(ys.length*5,ys.length*5);return {teams,overlordRows,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}
 }
-return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier};
+return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier,swiftWallVariant,weaponEvidence};
 })();
