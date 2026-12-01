@@ -394,7 +394,11 @@ const translations = {
     "Aucune donnée de progression n’est inventée.": "Aucune donnée de progression n’est inventée.",
     "Ta configuration est enregistrée.": "Ta configuration est enregistrée.",
     "Les équipes supplémentaires existantes sont conservées.": "Les équipes supplémentaires existantes sont conservées.",
-    "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.": "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position."
+    "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.": "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.",
+    "Réinitialiser complètement l’application": "Réinitialiser complètement l’application",
+    "Repartir de zéro comme un nouvel utilisateur. Efface la progression, les escouades, les réglages, la langue et les portraits personnalisés de ce navigateur. Les portraits intégrés restent disponibles.": "Repartir de zéro comme un nouvel utilisateur. Efface la progression, les escouades, les réglages, la langue et les portraits personnalisés de ce navigateur. Les portraits intégrés restent disponibles.",
+    "Réinitialisation complète : toutes les données locales de Progress Tracker seront supprimées. Cette action est irréversible sans sauvegarde JSON. Le simulateur VS et les autres sites ne sont pas affectés. Continuer ?": "Réinitialisation complète : toutes les données locales de Progress Tracker seront supprimées. Cette action est irréversible sans sauvegarde JSON. Le simulateur VS et les autres sites ne sont pas affectés. Continuer ?",
+    "La réinitialisation n’a pas pu être effectuée. Vérifie les autorisations de stockage du navigateur.": "La réinitialisation n’a pas pu être effectuée. Vérifie les autorisations de stockage du navigateur."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -790,7 +794,11 @@ const translations = {
     "Aucune donnée de progression n’est inventée.": "No progress data is assumed.",
     "Ta configuration est enregistrée.": "Your setup is saved.",
     "Les équipes supplémentaires existantes sont conservées.": "Existing additional teams are preserved.",
-    "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.": "If the selected faction is already in use, the two teams automatically swap positions."
+    "Si la faction choisie est déjà utilisée, les deux équipes échangent automatiquement leur position.": "If the selected faction is already in use, the two teams automatically swap positions.",
+    "Réinitialiser complètement l’application": "Factory reset app",
+    "Repartir de zéro comme un nouvel utilisateur. Efface la progression, les escouades, les réglages, la langue et les portraits personnalisés de ce navigateur. Les portraits intégrés restent disponibles.": "Start over as a new user. Clears progress, squads, settings, language and custom portraits from this browser. Bundled portraits remain available.",
+    "Réinitialisation complète : toutes les données locales de Progress Tracker seront supprimées. Cette action est irréversible sans sauvegarde JSON. Le simulateur VS et les autres sites ne sont pas affectés. Continuer ?": "Factory reset: all local Progress Tracker data will be deleted. This cannot be undone without a JSON backup. The VS simulator and other sites are unaffected. Continue?",
+    "La réinitialisation n’a pas pu être effectuée. Vérifie les autorisations de stockage du navigateur.": "Reset could not be completed. Check your browser storage permissions."
   }
 };
 const languageKey="rain.hero.language.v1";
