@@ -672,7 +672,10 @@ const translations = {
     "Seules les petites images des héros et les informations vérifiées sont envoyées pour améliorer la détection. Ton pseudo, ta capture complète et ta sauvegarde ne sont pas transmis.": "Seules les petites images des héros et les informations vérifiées sont envoyées pour améliorer la détection. Ton pseudo, ta capture complète et ta sauvegarde ne sont pas transmis.",
     "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.": "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.",
     "Identité suggérée grâce aux contributions de la communauté. Vérifie le héros.": "Identité suggérée grâce aux contributions de la communauté. Vérifie le héros.",
-    "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur."
+    "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.",
+    "Fragments d’éveil (étoile suivante)": "Fragments d’éveil (étoile suivante)",
+    "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.": "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.",
+    "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Fragments d’éveil invalides pour ce nombre d’étoiles."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1178,7 +1181,7 @@ const translations = {
     "Coûts des médailles, hors fragments et EW.": "Medal costs, excluding shards and EW.",
     "Plafond prévu si les objectifs de déblocage sont atteints.": "Planned cap if unlock goals are reached.",
     "Fragments d’EW": "EW shards",
-    "Fragments d’éveil": "Awakening shards",
+    "Fragments d’éveil": "Awakening fragments",
     "Déblocage spécifique au héros": "Hero-specific unlock",
     "Fragments d’amélioration": "Upgrade shards",
     "Total jusqu’à l’objectif": "Total to target",
@@ -1346,7 +1349,10 @@ const translations = {
     "Seules les petites images des héros et les informations vérifiées sont envoyées pour améliorer la détection. Ton pseudo, ta capture complète et ta sauvegarde ne sont pas transmis.": "Only small cropped hero images and reviewed information are sent to improve recognition. Your username, full screenshot and saved progress are not sent.",
     "C’est facultatif et gratuit. Les images restent privées, dans la base du projet hébergée en Allemagne. Tu peux utiliser l’application sans participer.": "This is optional and free. Images remain private in the project's database hosted in Germany. You can use the app without contributing.",
     "Identité suggérée grâce aux contributions de la communauté. Vérifie le héros.": "Identity suggested using community contributions. Verify the hero.",
-    "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Level suggested using community contributions. Verify the value."
+    "Niveau suggéré grâce aux contributions de la communauté. Vérifie la valeur.": "Level suggested using community contributions. Verify the value.",
+    "Fragments d’éveil (étoile suivante)": "Awakening fragments (next star)",
+    "Renseigne de 1 à 4 fragments pour un éveil à 0 étoile, ou laisse le nombre inconnu.": "Enter 1 to 4 fragments for a zero-star awakening, or leave the number unknown.",
+    "Fragments d’éveil invalides pour ce nombre d’étoiles.": "Invalid awakening fragments for this star count."
   }
 };
 const languageKey="rain.hero.language.v1";
