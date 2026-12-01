@@ -52,7 +52,7 @@ function partialEvidence(c){
  // Hidden stars cannot establish an exact grade or awakening count.
  return {grade:ew===true?5:null,gradeInferred:ew===true,stars:red?redFull:null,ew,red,weapon:red?20:null,weaponMinimum:red,partialAwakeningMinimum:red,partialIcon:!!icon,visibleStars:stars.length}
 }
-function suggestPartialLevels(cards){for(const h of cards){if(!h.cropped||h.level!=null)continue;const others=cards.filter(x=>x!==h);if(others.length!==4||others.some(x=>x.cropped||!Number.isInteger(x.level)||x.level<1||x.level>175)||!others.every(x=>x.level===others[0].level))continue;h.level=others[0].level;h.levelEstimated=true;h.levelReview=true}return cards}
+function suggestPartialLevels(cards){for(const h of cards){if(!h.cropped||h.level!=null)continue;const others=cards.filter(x=>x!==h);if(others.length!==4||others.some(x=>x.cropped||x.levelEstimated||!Number.isInteger(x.level)||x.level<1||x.level>175)||!others.every(x=>x.level===others[0].level))continue;h.level=others[0].level;h.levelEstimated=true;h.levelReview=true}return cards}
 
 function colors(c,x,y,w,h){const a=rgb(sample(c,x,y,w,h,w,h));let red=0,gold=0,white=0;for(let n=0;n<a.length;n+=4){const r=a[n],g=a[n+1],b=a[n+2];if(r>140&&r>1.6*g&&r>1.4*b)red++;if(r>150&&g>115&&r>1.25*b&&g>1.4*b)gold++;if(r>170&&g>170&&b>170&&Math.max(r,g,b)-Math.min(r,g,b)<35)white++}return {red:red/(w*h),gold:gold/(w*h),white:white/(w*h)}}
 // Read awakening independently of the ordinary grade. The last red star
@@ -127,7 +127,15 @@ function locateCards(img){let best=null;for(const width of [567,850,425,1134]){c
 function overlordBadge(c){const a=rgb(c),w=c.width;let gold=0,blue=0,total=0;for(let y=4;y<29;y++)for(let x=4;x<26;x++){const n=(y*w+x)*4,r=a[n],g=a[n+1],b=a[n+2];if(r>150&&g>95&&g>r*.5&&b<g*.75&&r>b*1.4)gold++;if(b>r*1.1&&b>g*.95&&b>100)blue++;total++}return gold/total>.42&&blue/total<.20}
 function heroBoxes(boxes,hasOverlord){if(hasOverlord)return boxes.slice(1,6);if(boxes.length!==5)throw Error("layout");return boxes.slice()}
 function weaponEvidence(m,e){const exact=m.kind==="ew30"&&!!m.id&&!(m.id==="tesla"&&e.red);return exact?{grade:5,ew:true,weapon:30,weaponMinimum:false}:{weapon:e.red?20:null,weaponMinimum:!!e.red}}
-async function scan(file,pack,onProgress=()=>{},useOCR=false){
+// Compact numeric features shared only when a player opts in.
+function hexBytes(values,center=false){let a=Array.from(values);if(center){const mean=a.reduce((s,v)=>s+v,0)/a.length;a=a.map(v=>v-mean);const scale=Math.max(...a.map(Math.abs));if(scale<5)return "";a=a.map(v=>128+127*v/scale)}else{if(a.reduce((s,v)=>s+v*v,0)<4)return "";a=a.map(v=>255*v)}return a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("")}
+function learningFeatures(card,cropped){const out={};if(!cropped&&card.width===92){out.portrait=hexBytes(gray(sample(card,25,9,51,40,12,10)),true);out.level=hexBytes(readDigitMask(card))}if(card.width>=33)out.left=hexBytes(gray(sample(card,5,30,26,23,10,6)),true);return out}
+function hexValues(hex,task){const out=[];for(let j=0;j<hex.length;j+=2)out.push(parseInt(hex.slice(j,j+2),16)-(task==="level"?0:128));return out}
+function learnedGuess(task,hex,model){if(!hex||!Array.isArray(model))return null;const dims={portrait:120,left:60,level:468}[task],q=hexValues(hex,task);if(q.length!==dims)return null;const norm=Math.hypot(...q);if(!norm)return null;const scores=[];for(const m of model){if(m.task!==task||!Array.isArray(m.centroid)||m.centroid.length!==dims||m.examples<5||m.validation_examples<3)continue;if(task==="level"?!/^(?:[1-9]\d?|1[0-6]\d|17[0-5])$/.test(m.label):!/^[a-z]{2,20}$/.test(m.label))continue;const r=m.centroid;if(r.some(v=>!Number.isFinite(v)||Math.abs(v)>255))continue;const power=Math.hypot(...r);if(!power)continue;const score=q.reduce((sum,v,j)=>sum+v*r[j],0)/(norm*power);scores.push({label:m.label,score})}scores.sort((a,b)=>b.score-a.score);if(scores.length<2)return null;const best=scores[0],margin=best.score-scores[1].score;if(best.score<(task==="level"?.98:.96)||margin<(task==="level"?.045:.07))return null;return best}
+function applyLearnedIdentity(h,model){if(h.id)return h;const task=h.cropped?"left":"portrait",g=learnedGuess(task,h.features?.[task],model);if(g){h.baselineId=h.id;h.id=g.label;h.candidate=g.label;h.kind="";h.uncertain=true;h.learnedHero=true;h.score=Math.round(g.score*100)}return h}
+function applyLearnedLevel(h,model){if(h.cropped||h.level!=null)return h;const g=learnedGuess("level",h.features?.level,model);if(g){h.baselineLevel=null;h.level=Number(g.label);h.levelReview=true;h.levelEstimated=true;h.learnedLevel=true}return h}
+
+async function scan(file,pack,onProgress=()=>{},useOCR=false,model=[]){
  const url=URL.createObjectURL(file);let img;try{img=await load(url)}finally{URL.revokeObjectURL(url)}
  if(img.width<350||img.height<300)throw Error("layout");const layout=locateCards(img);if(!layout?.rows.length)throw Error("layout");
  const ys=layout.rows,scale=layout.scale,refs=await templates(pack);if(!refs.length)throw Error("templates");const teams=[],overlordRows=[];
@@ -135,16 +143,18 @@ async function scan(file,pack,onProgress=()=>{},useOCR=false){
  let worker=null;if(useOCR)try{worker=await ocrWorker()}catch(e){}
  for(let t=0;t<ys.length;t++){const row=ys[t],hasOverlord=overlordBadge(cardFor(row[0])),boxes=heroBoxes(row,hasOverlord),cards=[];if(hasOverlord)overlordRows.push(t+1);
  for(let j=0;j<5;j++){onProgress(t*5+j,ys.length*5);await new Promise(r=>setTimeout(r,0));const b=boxes[j];
- if(!b){let thumb="",m=partialDecision([],0),e={grade:null,stars:null,ew:null,red:false,weapon:null,weaponMinimum:false};if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04),pc=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96);thumb=pc.toDataURL("image/webp",.82);m=matchPartial(pc,refs);e=partialEvidence(pc)}cards.push({...m,...e,cropped:true,level:null,thumb});continue}
+ if(!b){let thumb="",features={},m=partialDecision([],0),e={grade:null,stars:null,ew:null,red:false,weapon:null,weaponMinimum:false};if(row.partialNext){const p=row.partialNext,hh=Math.round(row[0].w*scale*1.04),pc=sample(img,Math.round(p.x*scale),Math.round(p.y*scale),Math.round(p.w*scale),hh,Math.max(1,Math.round(p.w/row[0].w*92)),96);thumb=pc.toDataURL("image/webp",.82);m=matchPartial(pc,refs);e=partialEvidence(pc);features=learningFeatures(pc,true)}cards.push(applyLearnedIdentity({...m,...e,cropped:true,level:null,thumb,features},model));continue}
  const card=cardFor(b),m=match(card,0,0,refs),e=gradeEvidence(card);let level=null;if(worker)try{level=await ocrLevel(card,0,0,worker)}catch(err){}
- cards.push({...m,...e,...weaponEvidence(m,e),level,shapeCandidate:useOCR?readLevelShape(card):null,thumb:card.toDataURL("image/webp",.82)})}
+ cards.push(applyLearnedIdentity({...m,...e,...weaponEvidence(m,e),level,shapeCandidate:useOCR?readLevelShape(card):null,thumb:card.toDataURL("image/webp",.82),features:learningFeatures(card,false)},model))}
  // Retry missing and atypical readings directly from the original capture,
  // without guessing a level from neighboring heroes.
  if(worker)for(let j=0;j<cards.length;j++){const h=cards[j],b=boxes[j];if(!b)continue;const atypical=levelOutlier(cards,j);if(h.level!==null&&!atypical)continue;let retry=null;try{retry=await retryLevel(cardFor(b,2),worker)}catch(e){}if(h.level===null){if(retry!==null)h.level=retry}else if(atypical){h.levelReview=true;if(retry!==null&&retry!==h.level)h.levelAlternative=retry}}
- for(const h of cards){mergeLevelReading(h,h.shapeCandidate);delete h.shapeCandidate}suggestPartialLevels(cards);teams.push(cards)}
+ for(const h of cards){mergeLevelReading(h,h.shapeCandidate);delete h.shapeCandidate;if(useOCR)applyLearnedLevel(h,model)}suggestPartialLevels(cards);teams.push(cards)}
+ // Learned identity suggestions must not duplicate any other hero.
+ const allCards=teams.flat(),counts=new Map();for(const h of allCards)if(h.id)counts.set(h.id,(counts.get(h.id)||0)+1);for(const h of allCards)if(h.learnedHero&&counts.get(h.id)>1){h.id="";h.learnedHero=false}
  // A partial guess may not duplicate an identified full portrait.
  const complete=new Set(teams.flat().filter(h=>!h.cropped&&h.id).map(h=>h.id)),partialIds=new Map();for(const h of teams.flat().filter(h=>h.cropped&&h.id)){if(complete.has(h.id)){h.id="";continue}const other=partialIds.get(h.id);if(other){other.id="";h.id=""}else partialIds.set(h.id,h)}
  onProgress(ys.length*5,ys.length*5);return {teams,overlordRows,partial:teams.length<3||teams.some(t=>t.some(h=>!h.id)),ocrAvailable:!!worker}
 }
-return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier,swiftWallVariant,weaponEvidence,decodeDigitMask,shapeScores,mergeLevelReading,partialScores,partialDecision,matchPartial,partialEvidence,suggestPartialLevels};
+return {scan,detectRows,match,gradeEvidence,templates,parseLevel,levelConsensus,overlordBadge,heroBoxes,wallReferenceScore,levelOutlier,swiftWallVariant,weaponEvidence,decodeDigitMask,shapeScores,mergeLevelReading,partialScores,partialDecision,matchPartial,partialEvidence,suggestPartialLevels,hexBytes,learnedGuess,applyLearnedIdentity,applyLearnedLevel};
 })();
