@@ -613,7 +613,11 @@ const translations = {
     "Le niveau EW ou l’éveil contredit le statut de déblocage.": "Le niveau EW ou l’éveil contredit le statut de déblocage.",
     "Impossible de valider la sauvegarde : ": "Impossible de valider la sauvegarde : ",
     "Aller à la donnée à corriger": "Aller à la donnée à corriger",
-    "Grade déduit du déblocage EW ou éveil.": "Grade déduit du déblocage EW ou éveil."
+    "Grade déduit du déblocage EW ou éveil.": "Grade déduit du déblocage EW ou éveil.",
+    "Import bloqué : corrige les données suivantes.": "Import bloqué : corrige les données suivantes.",
+    "Héros à vérifier": "Héros à vérifier",
+    "Vérifier à nouveau": "Vérifier à nouveau",
+    "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.": "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données."
   },
   "en": {
     "Compétences · Médailles · Priorités": "Skills · Medals · Priorities",
@@ -1228,7 +1232,11 @@ const translations = {
     "Le niveau EW ou l’éveil contredit le statut de déblocage.": "EW level or awakening conflicts with its unlock status.",
     "Impossible de valider la sauvegarde : ": "Unable to validate the save: ",
     "Aller à la donnée à corriger": "Go to the field to correct",
-    "Grade déduit du déblocage EW ou éveil.": "Grade inferred from EW or awakening unlock."
+    "Grade déduit du déblocage EW ou éveil.": "Grade inferred from EW or awakening unlock.",
+    "Import bloqué : corrige les données suivantes.": "Import blocked: correct the following fields.",
+    "Héros à vérifier": "Heroes to review",
+    "Vérifier à nouveau": "Check again",
+    "Toutes les erreurs signalées sont corrigées. Tu peux appliquer les données.": "All reported errors are corrected. You can apply the data."
   }
 };
 const languageKey="rain.hero.language.v1";
