@@ -129,7 +129,7 @@ const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15
 const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
- const out={mode:raw?.mode==="manual"?"manual":"guided",cards41:{},seasonPeriods:{},fronts:{}};
+ const out={mode:raw?.mode==="manual"?"manual":"guided",cards41:{},seasonPeriods:{},fronts:{},targets:{}};
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
   if(v==="yes"||v==="no")out.cards41[n]=v;
@@ -140,6 +140,7 @@ function normalizePreferences(raw,season){
  if([4,5].includes(season)&&!raw?.cards41&&["yes","no"].includes(raw?.card41))out.cards41[season]=raw.card41;
  const entries=Object.entries(raw?.fronts&&typeof raw.fronts==="object"?raw.fronts:{}).slice(0,100);
  for(const [key,val] of entries){const ids=key.split("|");if(rosterKey(ids)!==key||!(val===""||frontIds.includes(val)&&ids.includes(val)))continue;out.fronts[key]=val}
+ for(let n=0;n<3;n++){const v=normalizeTarget(raw?.targets?.[n]);if(v)out.targets[n]=v}
  return out;
 }
 function card41Context(season,prefs){
@@ -154,5 +155,60 @@ function reserveBlueprints(cost,stock){
  return {legendary:{required:need,held:Math.min(need,have),missing:Math.max(0,need-have)},mythic:{required:mythicNeed,held:Math.min(mythicNeed,mythicHave),missing:Math.max(0,mythicNeed-mythicHave)}};
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.2",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints});
+
+// Target formations are tied to the strategic priority slot T1/T2/T3, not current roster.
+function normalizeTarget(raw){
+ if(!Array.isArray(raw)||raw.length!==5||raw.some(id=>id!==null&&(typeof id!=="string"||!/^[a-z0-9_-]{1,80}$/.test(id))))return null;
+ const used=raw.filter(Boolean);if(new Set(used).size!==used.length)return null;
+ return [...raw];
+}
+function editTarget(raw,index,id){
+ const a=normalizeTarget(raw);if(!a||!Number.isInteger(index)||index<0||index>=5||id!==null&&(typeof id!=="string"||!/^[a-z0-9_-]{1,80}$/.test(id)))return null;
+ const old=a[index],other=id===null?-1:a.indexOf(id);
+ if(other!==-1&&other!==index)a[other]=old;
+ a[index]=id;return normalizeTarget(a);
+}
+const targetPresets={
+ tank:[
+  ["tankClassic",["murphy","williams","kimberly","stetmann","marshall"]],
+  ["tankScarlett",["murphy","scarlett","kimberly","stetmann","marshall"]],
+  ["tankScarlettAdam",["kimberly","scarlett","marshall","adam","murphy"]],
+  ["tankLuciusStet",["lucius","murphy","stetmann","kimberly","marshall"]],
+  ["tankLuciusWilliams",["murphy","williams","kimberly","lucius","marshall"]],
+  ["tankLuciusPvE",["williams","lucius","kimberly","stetmann","marshall"]]
+ ],
+ air:[
+  ["airClassic",["carlie","lucius","dva","schuyler","morrison"]],
+  ["airMurphy",["lucius","murphy","dva","schuyler","morrison"]],
+  ["airAdam",["lucius","adam","dva","schuyler","morrison"]],
+  ["airSarah",["carlie","lucius","dva","schuyler","sarah"]],
+  ["airMurphySarah",["lucius","murphy","dva","schuyler","sarah"]],
+  ["airAdamSarah",["lucius","adam","dva","schuyler","sarah"]]
+ ],
+ missile:[
+  ["missileClassic",["mcgregor","adam","tesla","swift","fiona"]],
+  ["missileLucius",["mcgregor","lucius","tesla","swift","adam"]],
+  ["missileMurphy",["mcgregor","murphy","tesla","swift","adam"]]
+ ]
+};
+function presets(f){
+ const rows=f?targetPresets[f]??[]:Object.values(targetPresets).flat();
+ return rows.map(([key,ids])=>({key,ids:[...ids]}));
+}
+function targetChanges(current,target){
+ const a=normalizeTarget(current),b=normalizeTarget(target);
+ if(!a||!b)return null;
+ return {added:b.filter(id=>id&&!a.includes(id)),removed:a.filter(id=>id&&!b.includes(id)),moved:b.filter((id,i)=>id&&a.includes(id)&&a.indexOf(id)!==i),same:a.every((id,i)=>id===b[i]),complete:b.every(Boolean)};
+}
+function targetConflicts(squads,prefs,index){
+ const own=normalizeTarget(prefs?.targets?.[index]);if(!own)return [];
+ const conflicts=[];
+ for(let n=0;n<Math.min(3,squads.length);n++){if(n===index)continue;
+  const other=normalizeTarget(prefs?.targets?.[n])||squads[n]?.slots||[];
+  for(const id of own)if(id&&other.includes(id))conflicts.push({id,team:n});
+ }
+ return conflicts;
+}
+
+root.LWStrategy=Object.freeze({version:"1.12.3",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts});
 })(globalThis);
