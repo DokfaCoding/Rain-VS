@@ -103,9 +103,9 @@ function frontline(profile,ids,gear,hero,attacker,desiredDefender){
  if(!profile||!profile.a.includes(attacker)||!["kimberly","dva","swift"].includes(attacker))return null;
  if(attacker==="swift"){
   const adam=ids.includes("adam")?hero?.adam:null;
-  return {status:!adam||!Number.isInteger(adam.stars)?"unknown":adam.stars>=4?"ready":"prepare",exception:true,transfers:[]};
+  return {status:!adam||!Number.isInteger(adam.grade)?"unknown":adam.grade>=4?"ready":"prepare",exception:true,other:ids.includes("mcgregor")?"mcgregor":null,transfers:[]};
  }
- const candidates=[...profile.d,...profile.s].filter(id=>id!==attacker);
+ const candidates=[...profile.d,...profile.s].filter(id=>id!==attacker&&id!=="marshall");
  // Search both defensive slots independently, then pick the plan requiring fewest exchanges.
  const pool=Object.fromEntries(["radar","armor"].map(slot=>[slot,ids.map(id=>({id,value:gearValue(gear?.[id]?.[slot])}))]));
  const plans=candidates.filter(id=>!desiredDefender||id===desiredDefender).map(other=>{
@@ -119,9 +119,27 @@ function frontline(profile,ids,gear,hero,attacker,desiredDefender){
   }
   return {status:missing.length?(uncertain?"unknown":"prepare"):"ready",other,transfers,missing};
  });
- plans.sort((a,b)=>a.missing.length-b.missing.length||a.transfers.length-b.transfers.length||Number(!ids.slice(0,2).includes(a.other))-Number(!ids.slice(0,2).includes(b.other)));
+ const foreign=id=>profile.f==="air"&&["murphy","adam"].includes(id)||profile.f==="tank"&&["lucius","adam"].includes(id)||profile.f==="missile"&&["lucius","murphy"].includes(id);
+ plans.sort((a,b)=>a.missing.length-b.missing.length||Number(foreign(a.other))-Number(foreign(b.other))||a.transfers.length-b.transfers.length||Number(!ids.slice(0,2).includes(a.other))-Number(!ids.slice(0,2).includes(b.other)));
  return plans[0]||{status:"unknown",transfers:[]};
 }
 const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15],[25,20,15],[25,25,15],[25,25,20],[30,25,20],[30,30,20],[30,30,30]],scarlettSkills=[10,15,20,25,30];
-root.LWStrategy=Object.freeze({version:"1.12.0",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills});
+
+// Preferences are additive to old saves; roster keys survive order changes and OCR updates.
+const frontIds=["kimberly","dva","swift"];
+function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
+function normalizePreferences(raw){
+ const out={mode:raw?.mode==="manual"?"manual":"guided",card41:raw?.card41==="yes"?"yes":raw?.card41==="no"?"no":"unknown",fronts:{}};
+ const entries=Object.entries(raw?.fronts&&typeof raw.fronts==="object"?raw.fronts:{}).slice(0,100);
+ for(const [key,val] of entries){const ids=key.split("|");if(rosterKey(ids)!==key||!(val===""||frontIds.includes(val)&&ids.includes(val)))continue;out.fronts[key]=val}
+ return out;
+}
+function selectedFront(prefs,ids){const key=rosterKey(ids);return key&&Object.hasOwn(prefs?.fronts??{},key)?prefs.fronts[key]:ids?.slice(0,2).find(id=>frontIds.includes(id))||""}
+function automaticSquad(index,prefs){return Number.isInteger(index)&&index>=0&&index<3&&prefs?.mode!=="manual"}
+function reserveBlueprints(cost,stock){
+ if(!cost)return null;const need=Math.max(0,cost.gearBP??0),have=Math.max(0,stock?.gearBP??0),mythicNeed=Math.max(0,cost.gearMythicBP??0),mythicHave=Math.max(0,stock?.gearMythicBP??0);
+ return {legendary:{required:need,held:Math.min(need,have),missing:Math.max(0,need-have)},mythic:{required:mythicNeed,held:Math.min(mythicNeed,mythicHave),missing:Math.max(0,mythicNeed-mythicHave)}};
+}
+
+root.LWStrategy=Object.freeze({version:"1.12.1",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,selectedFront,automaticSquad,reserveBlueprints});
 })(globalThis);
