@@ -268,5 +268,50 @@ function applyTargetPlan(squads,index,target){
  return {squads:next,conflicts};
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.4",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan});
+
+// Exchange physical gear state; objectives remain attached to hero/slot.
+// Unrecorded equipment is not equivalent to an empty slot.
+function transferable(v){
+ return !!v&&(v.rank==="none"||v.rank==="UR"&&Number.isInteger(v.level)&&v.level>=0&&v.level<=40);
+}
+function gearExchange(gear,a,b,selected){
+ if(!a||!b||a===b||!Object.hasOwn(gear||{},a)||!Object.hasOwn(gear||{},b)||!Array.isArray(selected)||!selected.length||selected.some(x=>!slots.includes(x))||new Set(selected).size!==selected.length)return {ok:false,reason:"selection"};
+ const left=gear[a]||{},right=gear[b]||{},afterA={...left},afterB={...right},rows=[];
+ for(const slot of selected){
+  const x=left[slot],y=right[slot];
+  if(!transferable(x)||!transferable(y))return {ok:false,reason:"unknown",slot};
+  if(x.goal!=null&&y.rank!=="UR"||y.goal!=null&&x.rank!=="UR")return {ok:false,reason:"goal",slot};
+  const move=(source,dest)=>({...source,goal:dest.goal??null,goalStep:dest.goalStep??null});
+  afterA[slot]=move(y,x);afterB[slot]=move(x,y);
+  rows.push({slot,beforeA:x,beforeB:y,afterA:afterA[slot],afterB:afterB[slot]});
+ }
+ return {ok:true,gear:{...gear,[a]:afterA,[b]:afterB},rows};
+}
+function transitionExchanges(current,target,gear,squads,index){
+ const ch=targetChanges(current,target);if(!ch?.complete||!ch.added.length||ch.added.length!==ch.removed.length)return {pairs:[],gear};
+ const pairs=[],used=new Set();
+ // Preserve explicit role substitutions when there are two changes; do not guess arbitrary pairs.
+ const known={scarlett:["williams"],adam:["stetmann","carlie"],sarah:["morrison"],morrison:["sarah"],lucius:["williams","stetmann","murphy","fiona"],murphy:["carlie","fiona","lucius"],williams:["scarlett","lucius"],stetmann:["adam","lucius"],carlie:["murphy","adam"],fiona:["lucius","murphy"]};
+ for(const to of ch.added){
+  const available=ch.removed.filter(id=>!used.has(id));
+  const options=available.filter(id=>known[to]?.includes(id));
+  const from=ch.added.length===1?available[0]:options.length===1?options[0]:null;
+  if(!from)continue;used.add(from);
+  const conflicts=(squads||[]).flatMap((q,i)=>i!==index&&i<3&&q.slots?.includes(from)?[i]:[]);
+  if(conflicts.length){pairs.push({from,to,slots:[],reason:"otherSquad",conflicts});continue}
+  const candidates=[],unknown=[];
+  for(const slot of slots){
+   const x=gear?.[from]?.[slot],y=gear?.[to]?.[slot];
+   if(!transferable(x)||!transferable(y)){unknown.push(slot);continue}
+   const value=v=>v.rank==="none"?-1:gearValue(v);
+   const v1=value(x),v2=value(y);
+   if(v1!==null&&v2!==null&&v1>v2&&gearExchange(gear,from,to,[slot]).ok)candidates.push(slot);
+  }
+  pairs.push({from,to,slots:candidates,unknown});
+ }
+ let projected=gear;for(const p of pairs)if(p.slots.length){const r=gearExchange(projected,p.from,p.to,p.slots);if(r.ok)projected=r.gear}
+ return {pairs,gear:projected};
+}
+
+root.LWStrategy=Object.freeze({version:"1.12.6",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges});
 })(globalThis);
