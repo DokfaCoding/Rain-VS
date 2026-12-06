@@ -124,7 +124,7 @@ function openGearTarget(trigger){
  changed=true;const scroll=window.scrollY;d.close();render();const replacement=[...document.querySelectorAll("[data-gear-target-open]")].find(el=>el.dataset.gearTargetOpen===trigger.dataset.gearTargetOpen);if(replacement){if(replacement.closest("details"))replacement.closest("details").open=true;replacement.focus({preventScroll:true})}window.scrollTo(0,scroll);
  });
  d.showModal();
- const list=d.querySelector(".gear-target-list"),anchor=d.querySelector("[data-gear-target-anchor]");if(anchor){const align=()=>{const top=anchor.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop;list.style.paddingBottom=Math.max(0,Math.ceil(list.clientHeight-(list.scrollHeight-top)))+"px";list.scrollTop=top;anchor.focus({preventScroll:true});list.scrollTop=top};align();requestAnimationFrame(()=>{if(d.open)align()})}
+ const list=d.querySelector(".gear-target-list"),anchor=d.querySelector("[data-gear-target-anchor]");if(anchor){const align=()=>{list.style.paddingBottom="0px";const top=Math.max(0,Math.round(anchor.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-list.clientTop));list.style.paddingBottom=Math.max(0,Math.ceil(list.clientHeight-(list.scrollHeight-top)))+"px";list.scrollTop=top;anchor.focus({preventScroll:true});list.scrollTop=top};align();requestAnimationFrame(()=>{if(d.open)align()})}
 }
 document.addEventListener("click",e=>{const trigger=e.target.closest("[data-gear-target-open]");if(trigger&&tab==="gear")openGearTarget(trigger)});
 
