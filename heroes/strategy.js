@@ -1,0 +1,127 @@
+/* V1.12.0 — pure strategic foundation. Dokfa reference 2026-12-06.
+   No mutation, spending, or automatic changes. */
+(function(root){"use strict";
+const slots=["gun","armor","chip","radar"],phases=["l10","l20","l40","p10","p20","p25"];
+const base={tank:{a:["kimberly","stetmann"],d:["williams","murphy"],s:["marshall"]},air:{a:["dva","schuyler","morrison"],d:["carlie","lucius"],s:[]},missile:{a:["tesla","swift","fiona"],d:["mcgregor","adam"],s:[]}};
+const variants=[
+["tank","classic"],["tank","scarlett","williams","scarlett"],["tank","scarlettAdam","williams stetmann","scarlett adam"],["tank","luciusWilliams","williams","lucius"],["tank","luciusStetmann","stetmann","lucius"],["tank","luciusMurphy","murphy","lucius"],
+["air","classic"],["air","murphy","carlie","murphy"],["air","adam","carlie","adam"],
+["missile","classic"],["missile","lucius","fiona","lucius"],["missile","murphy","fiona","murphy"]];
+function composition(ids){
+ if(!Array.isArray(ids)||ids.length!==5||ids.some(x=>!x)||new Set(ids).size!==5)return null;
+ for(const [f,type,out="",ins=""] of variants){
+  const b=base[f],replace=Object.fromEntries(out.split(" ").map((x,i)=>[x,ins.split(" ")[i]]));
+  for(const sarah of f==="air"?[false,true]:[false]){
+   const map=x=>sarah&&x==="morrison"?"sarah":replace[x]||x;
+   if(![...b.a,...b.d,...b.s].map(map).every(x=>ids.includes(x)))continue;
+   let a=b.a.map(map),d=b.d.map(map),s=[...b.s],provisional=false;
+   if(f==="tank"&&type!=="classic"){
+    if(type==="scarlettAdam"){a=["kimberly"];d=["murphy","scarlett"];s=["marshall","adam"]}
+    if(type==="scarlett")d=["murphy","scarlett"];
+    if(type==="luciusWilliams")d=["murphy","lucius"];
+    if(type==="luciusStetmann"){a=["kimberly"];d=["murphy","lucius"];s=["williams","marshall"];provisional=true}
+    if(type==="luciusMurphy"){d=["williams","lucius"];provisional=true}
+   }
+   if(f==="air"&&type!=="classic")d=["lucius",ins];
+   if(f==="missile"&&type!=="classic"){a=["tesla","swift"];d=["mcgregor",ins];s=["adam"]}
+   return {f,type,sarah,a,d,s,provisional,situation:type==="luciusMurphy"||type==="adam"&&f==="air"||type==="murphy"&&f==="missile"};
+  }
+ }
+ return null;
+}
+function defense(f,id,phase,front=false){
+ if(front||phase==="p25")return ["radar","armor"];
+ if(phase==="l10")return ["armor","radar"];
+ if(id==="lucius")return ["armor","radar"];
+ if(id==="murphy")return ["radar","armor"];
+ return f==="air"?["armor","radar"]:["radar","armor"];
+}
+function order(profile,phase,opts={}){
+ if(!profile||!phases.includes(phase))return null;
+ const {f}=profile,a=[...profile.a],d=[...profile.d],s=[...profile.s];
+ if(phase==="p25"&&f==="missile"&&opts.primary==="swift"&&a.includes("swift")){a.splice(a.indexOf("swift"),1);a.unshift("swift")}
+ const result=[],add=(id,slot)=>{if(id&&!result.some(x=>x.id===id&&x.slot===slot))result.push({id,slot})};
+ const each=(ids,slot)=>ids.forEach(id=>add(id,slot)),pair=id=>defense(f,id,phase).forEach(slot=>add(id,slot)),waves=ids=>[0,1].forEach(i=>ids.forEach(id=>add(id,defense(f,id,phase)[i])));
+ const tail=()=>{each(a,"chip");each([...d,...s],"chip");each([...d,...s],"gun")};
+ const front=opts.front&&a.includes(opts.front)&&["p20","p25"].includes(phase)?opts.front:null;
+ const protect=()=>{if(front)for(const id of [front,...d])for(const slot of defense(f,id,phase,true))add(id,slot)};
+ if(phase==="l10"||phase==="l20"){
+  each(a.slice(0,2),"gun");each(a.slice(0,2),"chip");d.forEach(pair);each(a.slice(2),"gun");each(a.slice(2),"chip");
+  if(s.length&&profile.type!=="classic"&&a.length>1){a.slice(0,-1).forEach(pair);s.forEach(pair);pair(a[a.length-1])}else{a.forEach(pair);s.forEach(pair)}
+  each([...d,...s],"chip");each([...d,...s],"gun");
+ }else if(phase==="l40"){
+  each(a,"gun");waves(d);
+  if(s.length&&profile.type!=="classic"&&a.length>1){a.slice(0,-1).forEach(pair);s.forEach(pair);pair(a[a.length-1])}else{a.forEach(pair);s.forEach(pair)}
+  tail();
+ }else if(phase==="p10"||phase==="p20"){
+  add(a[0],"gun");
+  if(front){protect();add(a[1],"gun")}else{d.forEach(id=>add(id,defense(f,id,phase)[0]));add(a[1],"gun");d.forEach(id=>add(id,defense(f,id,phase)[1]))}
+  pair(a[0]);add(a[2],"gun");
+  if(s.length){a.slice(1,-1).forEach(pair);s.forEach(pair);if(a.length>1)pair(a[a.length-1])}else a.slice(1).forEach(pair);
+  tail();
+ }else{
+  if(front)protect();else waves([...d,a[0]].filter(Boolean));
+  add(a[0],"gun");
+  // Include primary attacker's defenses if a different attacker is front.
+  if(front&&front!==a[0])pair(a[0]);
+  const others=[...s,...a.slice(1)].filter(id=>id!==front);
+  waves(others);each(a.slice(1),"gun");tail();
+ }
+ return result.length===20?result:null;
+}
+function gearValue(v){
+ if(v?.rank!=="UR"||!Number.isInteger(v.level)||v.level<0||v.level>40)return null;
+ if(v.level<40)return v.level;
+ if(!Number.isInteger(v.step)||v.step<0||v.step>25||v.stepEstimated)return null;
+ return 40+v.step;
+}
+function milestone(profile,gear,opts={}){
+ for(const phase of phases){
+  const sequence=order(profile,phase,opts);if(!sequence)return {status:"unsupported"};
+  const target=phase[0]==="l"?Number(phase.slice(1)):40+Number(phase.slice(1));
+  for(const item of sequence){
+   const v=gear?.[item.id]?.[item.slot],value=gearValue(v);
+   if(target<=40&&v?.rank==="UR"&&Number.isInteger(v.level)&&v.level>=target)continue;
+   if(value===null)return {status:"unknown",phase,...item};
+   if(value<target)return {status:"next",phase,...item,target,value};
+  }
+ }
+ return {status:"complete"};
+}
+function gate(gear,ids){
+ if(!Array.isArray(ids)||ids.length!==5||ids.some(x=>!x)||new Set(ids).size!==5)return {known:false,level40:false,prepared:false,legendaryDone:false,mythicDone:false};
+ const vals=ids.flatMap(id=>slots.map(slot=>gear?.[id]?.[slot])),p=vals.map(gearValue);
+ return {known:p.every(x=>x!==null),level40:vals.every(v=>v?.rank==="UR"&&v.level===40),prepared:p.every(x=>x!==null&&(x===65||x>=44&&(x-40)%5===4)),legendaryDone:p.every(x=>x!==null&&x>=64),mythicDone:p.every(x=>x===65)};
+}
+function permissions(gates,index){
+ if(index<0||index>2)return {levels:false,prepare:false,legendary:false,mythic:false};
+ if(index===0)return {levels:true,prepare:true,legendary:true,mythic:true};
+ const first=gates[0],second=gates[1],third=gates[2];
+ return {levels:!!first?.prepared&&(index===1||!!second?.level40),prepare:!!first?.prepared&&!!second?.level40&&!!third?.level40&&(index===1||!!second?.prepared),legendary:gates.slice(0,index).length===index&&gates.slice(0,index).every(g=>g.legendaryDone),mythic:gates.slice(0,index).length===index&&gates.slice(0,index).every(g=>g.mythicDone)};
+}
+function frontline(profile,ids,gear,hero,attacker,desiredDefender){
+ if(!profile||!profile.a.includes(attacker)||!["kimberly","dva","swift"].includes(attacker))return null;
+ if(attacker==="swift"){
+  const adam=ids.includes("adam")?hero?.adam:null;
+  return {status:!adam||!Number.isInteger(adam.stars)?"unknown":adam.stars>=4?"ready":"prepare",exception:true,transfers:[]};
+ }
+ const candidates=[...profile.d,...profile.s].filter(id=>id!==attacker);
+ // Search both defensive slots independently, then pick the plan requiring fewest exchanges.
+ const pool=Object.fromEntries(["radar","armor"].map(slot=>[slot,ids.map(id=>({id,value:gearValue(gear?.[id]?.[slot])}))]));
+ const plans=candidates.filter(id=>!desiredDefender||id===desiredDefender).map(other=>{
+  const transfers=[],missing=[];let uncertain=false;
+  for(const slot of ["radar","armor"]){
+   const values=pool[slot];uncertain||=values.some(x=>x.value===null);
+   const options=[];for(const x of values)for(const y of values)if(x.id!==y.id&&x.value===65&&y.value>=60)options.push({x,y,n:Number(x.id!==attacker)+Number(y.id!==other)});
+   options.sort((a,b)=>a.n-b.n);
+   if(options.length){const {x,y}=options[0];if(x.id!==attacker)transfers.push({from:x.id,to:attacker,slot});if(y.id!==other)transfers.push({from:y.id,to:other,slot})}
+   else{const ranked=values.map(x=>x.value??-1).sort((a,b)=>b-a);if(ranked[0]<65)missing.push({id:attacker,slot,target:65});if(ranked[1]<60)missing.push({id:other,slot,target:60})}
+  }
+  return {status:missing.length?(uncertain?"unknown":"prepare"):"ready",other,transfers,missing};
+ });
+ plans.sort((a,b)=>a.missing.length-b.missing.length||a.transfers.length-b.transfers.length||Number(!ids.slice(0,2).includes(a.other))-Number(!ids.slice(0,2).includes(b.other)));
+ return plans[0]||{status:"unknown",transfers:[]};
+}
+const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15],[25,20,15],[25,25,15],[25,25,20],[30,25,20],[30,30,20],[30,30,30]],scarlettSkills=[10,15,20,25,30];
+root.LWStrategy=Object.freeze({version:"1.12.0",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills});
+})(globalThis);
