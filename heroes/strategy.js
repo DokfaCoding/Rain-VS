@@ -257,7 +257,7 @@ function recommendedPlacement(raw,gear,hero){
  const native=p.f==="air"?"lucius":p.type==="scarlettAdam"?"scarlett":p.type==="luciusMurphy"?"williams":"murphy";
  const r=frontline(p,ids,gear,hero,attacker,native);
  if(r?.status==="ready")return {...r,ids:rearrange(native,attacker),attacker};
- const fallback=p.type==="scarlettAdam"?rearrange("murphy","scarlett"):p.type==="luciusStetmann"?rearrange("murphy","williams"):ids;
+ const fallback=p.type==="scarlettAdam"?rearrange("murphy","scarlett"):p.type==="luciusStetmann"?rearrange("murphy","williams"):rearrange(p.d[0],p.d[1]);
  return {...r,ids:fallback,attacker,other:native,status:r?.status??"unknown"};
 }
 function applyTargetPlan(squads,index,target){
