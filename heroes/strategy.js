@@ -128,11 +128,24 @@ const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15
 // Preferences are additive to old saves; roster keys survive order changes and OCR updates.
 const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
-function normalizePreferences(raw){
- const out={mode:raw?.mode==="manual"?"manual":"guided",card41:raw?.card41==="yes"?"yes":raw?.card41==="no"?"no":"unknown",fronts:{}};
+function normalizePreferences(raw,season){
+ const out={mode:raw?.mode==="manual"?"manual":"guided",cards41:{},seasonPeriods:{},fronts:{}};
+ for(const n of [4,5]){
+  const v=raw?.cards41?.[n];
+  if(v==="yes"||v==="no")out.cards41[n]=v;
+  const period=raw?.seasonPeriods?.[n];
+  if(period==="active"||period==="off")out.seasonPeriods[n]=period;
+ }
+ // Legacy single-card value is only associated with the saved season; never assume combat cards are active.
+ if([4,5].includes(season)&&!raw?.cards41&&["yes","no"].includes(raw?.card41))out.cards41[season]=raw.card41;
  const entries=Object.entries(raw?.fronts&&typeof raw.fronts==="object"?raw.fronts:{}).slice(0,100);
  for(const [key,val] of entries){const ids=key.split("|");if(rosterKey(ids)!==key||!(val===""||frontIds.includes(val)&&ids.includes(val)))continue;out.fronts[key]=val}
  return out;
+}
+function card41Context(season,prefs){
+ const relevant=season===4||season===5;
+ const period=relevant?(prefs?.seasonPeriods?.[season]??"unknown"):"unavailable";
+ return {relevant,period,active:relevant&&period==="active",card:relevant&&period==="active"?(prefs?.cards41?.[season]??"unknown"):"unavailable"};
 }
 function selectedFront(prefs,ids){const key=rosterKey(ids);return key&&Object.hasOwn(prefs?.fronts??{},key)?prefs.fronts[key]:ids?.slice(0,2).find(id=>frontIds.includes(id))||""}
 function automaticSquad(index,prefs){return Number.isInteger(index)&&index>=0&&index<3&&prefs?.mode!=="manual"}
@@ -141,5 +154,5 @@ function reserveBlueprints(cost,stock){
  return {legendary:{required:need,held:Math.min(need,have),missing:Math.max(0,need-have)},mythic:{required:mythicNeed,held:Math.min(mythicNeed,mythicHave),missing:Math.max(0,mythicNeed-mythicHave)}};
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.1",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,selectedFront,automaticSquad,reserveBlueprints});
+root.LWStrategy=Object.freeze({version:"1.12.2",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints});
 })(globalThis);
