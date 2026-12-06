@@ -210,5 +210,63 @@ function targetConflicts(squads,prefs,index){
  return conflicts;
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.3",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts});
+
+// Contextual guidance, never a combat power prediction.
+function factionOf(ids,name){
+ const p=composition(ids);if(p)return p.f;
+ const f={Tank:"tank",Aviation:"air",Missile:"missile"}[name];if(f)return f;
+ const counts=Object.entries(base).map(([k,b])=>[k,(ids||[]).filter(id=>[...b.a,...b.d,...b.s,...(k==="tank"?["scarlett"]:k==="air"?["sarah"]:[])].includes(id)).length]).sort((a,b)=>b[1]-a[1]);
+ return counts[0][1]>=3&&counts[0][1]>counts[1][1]?counts[0][0]:null;
+}
+function rankedPresets(ids,name,ctx={}){
+ const f=factionOf(ids,name),season=ctx.season,hero=ctx.hero||{},index=ctx.index??0,key=rosterKey(ids);
+ const promoted=id=>hero[id]?.rank==="UR";
+ const ew=id=>Number(hero[id]?.weapon)||0;
+ const tier=r=>{
+  const k=r.key,p=composition(r.ids);
+  if(p.situation)return 4;
+  if(season!=null&&season<3&&k!=="tankClassic"&&k!=="airClassic"&&k!=="missileClassic")return 3;
+  if(p.sarah){
+   if(index!==0||season!=null&&season<4||ew("morrison")>=20)return 3;
+   if(!promoted("sarah"))return 2;
+   return season>=4?0:2;
+  }
+  if(k==="tankScarlett")return season===3&&promoted("scarlett")&&ew("williams")<20?0:season===3?2:3;
+  if(k==="tankScarlettAdam")return season===3||season===4||season===5&&ew("stetmann")<20?promoted("scarlett")?1:2:3;
+  if(k==="tankLuciusStet"||k==="tankLuciusWilliams")return season>=4&&ew("lucius")>0?1:2;
+  if(k==="airMurphy")return season>=4?1:2;
+  if(k==="missileLucius")return season===4&&ew("lucius")>0?0:season>=4?1:2;
+  if(k==="missileClassic")return season===4&&ew("lucius")>0?1:0;
+  return 0;
+ };
+ return presets().map((r,i)=>({...r,f:composition(r.ids).f,tier:tier(r),current:rosterKey(r.ids)===key,i})).sort((a,b)=>Number(b.f===f)-Number(a.f===f)||Number(a.current)-Number(b.current)||a.tier-b.tier||a.i-b.i);
+}
+function recommendedPlacement(raw,gear,hero){
+ const ids=normalizeTarget(raw),p=composition(ids);
+ if(!p)return {ids,status:"unsupported"};
+ const attacker={tank:"kimberly",air:"dva",missile:"swift"}[p.f];
+ const hybrid=p.type!=="classic"&&p.type!=="scarlett";
+ const rearrange=(first,second)=>[first,second,...ids.filter(id=>id!==first&&id!==second)];
+ if(p.f==="missile"){
+  const adam=hero?.adam;
+  if(Number.isInteger(adam?.grade)&&adam.grade>=4)return {ids:rearrange("mcgregor","swift"),status:"ready",attacker:"swift",other:"mcgregor",transfers:[]};
+  return {ids:rearrange("mcgregor","adam"),status:Number.isInteger(adam?.grade)?"prepare":"unknown",attacker:"swift",other:"mcgregor",transfers:[]};
+ }
+ if(!hybrid)return {ids,status:"standard"};
+ // Prefer an on-faction defender next to the attacker; the imported defender stays behind.
+ const native=p.f==="air"?"lucius":p.type==="scarlettAdam"?"scarlett":p.type==="luciusMurphy"?"williams":"murphy";
+ const r=frontline(p,ids,gear,hero,attacker,native);
+ if(r?.status==="ready")return {...r,ids:rearrange(native,attacker),attacker};
+ const fallback=p.type==="scarlettAdam"?rearrange("murphy","scarlett"):p.type==="luciusStetmann"?rearrange("murphy","williams"):ids;
+ return {...r,ids:fallback,attacker,other:native,status:r?.status??"unknown"};
+}
+function applyTargetPlan(squads,index,target){
+ const ids=normalizeTarget(target);
+ if(!Array.isArray(squads)||!Number.isInteger(index)||index<0||index>=3||!squads[index]||!ids?.every(Boolean))return null;
+ const next=squads.map((q,i)=>i===index?{...q,slots:[...ids]}:q);
+ const conflicts=[];squads.forEach((q,i)=>{if(i!==index)for(const id of ids)if(q.slots?.includes(id))conflicts.push({id,team:i})});
+ return {squads:next,conflicts};
+}
+
+root.LWStrategy=Object.freeze({version:"1.12.4",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan});
 })(globalThis);
