@@ -129,7 +129,7 @@ const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15
 const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
- const out={mode:raw?.mode==="manual"?"manual":"guided",cards41:{},seasonPeriods:{},fronts:{},targets:{}};
+ const out={mode:raw?.mode==="manual"?"manual":"guided",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{}};
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
   if(v==="yes"||v==="no")out.cards41[n]=v;
@@ -141,6 +141,14 @@ function normalizePreferences(raw,season){
  const entries=Object.entries(raw?.fronts&&typeof raw.fronts==="object"?raw.fronts:{}).slice(0,100);
  for(const [key,val] of entries){const ids=key.split("|");if(rosterKey(ids)!==key||!(val===""||frontIds.includes(val)&&ids.includes(val)))continue;out.fronts[key]=val}
  for(let n=0;n<3;n++){const v=normalizeTarget(raw?.targets?.[n]);if(v)out.targets[n]=v}
+ for(const [key,entry] of Object.entries(raw?.priorityOrders||{}).slice(0,100)){
+  const ids=key.split("|");if(rosterKey(ids)!==key||!entry||typeof entry!=="object")continue;
+  const valid={};for(const phase of phases){const seq=validPriorityOrder(ids,entry[phase]);if(seq)valid[phase]=seq}if(Object.keys(valid).length)out.priorityOrders[key]=valid;
+ }
+ for(const [key,entry] of Object.entries(raw?.roleOrders||{}).slice(0,100)){
+  const ids=key.split("|"),p=composition(ids);if(rosterKey(ids)!==key||!p||!entry||typeof entry!=="object")continue;
+  const valid={};for(const group of ["a","d","s"]){const seq=validRoleOrder(p[group],entry[group]);if(seq)valid[group]=seq}if(Object.keys(valid).length)out.roleOrders[key]=valid;
+ }
  return out;
 }
 function card41Context(season,prefs){
@@ -313,5 +321,53 @@ function transitionExchanges(current,target,gear,squads,index){
  return {pairs,gear:projected};
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.6",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges});
+
+// Persist complete permutations, never partial lists or duplicate upgrades.
+function validPriorityOrder(ids,seq){
+ if(!rosterKey(ids)||!Array.isArray(seq)||seq.length!==20)return null;
+ const allowed=new Set(ids.flatMap(id=>slots.map(slot=>id+":"+slot)));
+ if(seq.some(k=>typeof k!=="string"||!allowed.has(k))||new Set(seq).size!==20)return null;
+ return [...seq];
+}
+function validRoleOrder(ids,seq){
+ return Array.isArray(seq)&&seq.length===ids.length&&new Set(seq).size===ids.length&&seq.every(id=>ids.includes(id))?[...seq]:null;
+}
+function priorityKey(item){return item.id+":"+item.slot}
+function priorityItem(key){const i=key.lastIndexOf(":");return {id:key.slice(0,i),slot:key.slice(i+1)}}
+function strategyOrder(ids,phase,prefs,opts={}){
+ const key=rosterKey(ids);if(!key||!phases.includes(phase))return null;
+ const custom=opts.ignoreCustom?null:validPriorityOrder(ids,prefs?.priorityOrders?.[key]?.[phase]);
+ if(custom)return {source:"custom",items:custom.map(priorityItem)};
+ const p=composition(ids);if(!p)return null;
+ const roles=opts.ignoreRoles?{}:prefs?.roleOrders?.[key]||{},profile={...p};
+ let changed=false;
+ for(const group of ["a","d","s"]){const seq=validRoleOrder(p[group],roles[group]);if(seq){profile[group]=seq;changed||=seq.some((x,i)=>x!==p[group][i])}}
+ const seq=order(profile,phase,opts);
+ return seq?{source:changed?"roles":"default",items:seq}:null;
+}
+function prioritySeed(ids,phase,prefs,opts={}){
+ const r=strategyOrder(ids,phase,prefs,opts);
+ // For atypical rosters, use an explicitly neutral editable starting list.
+ return r?r.items.map(priorityKey):rosterKey(ids)&&phases.includes(phase)?ids.flatMap(id=>slots.map(slot=>id+":"+slot)):null;
+}
+function movePriority(seq,from,to){
+ if(!Array.isArray(seq)||!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=seq.length||to>=seq.length)return null;
+ const next=[...seq];next.splice(to,0,next.splice(from,1)[0]);return next;
+}
+function strategyMilestone(ids,gear,prefs,opts={}){
+ if(!rosterKey(ids))return {status:"unsupported"};
+ for(const phase of phases){
+  const seq=strategyOrder(ids,phase,prefs,opts);if(!seq)return {status:"unsupported",phase};
+  const target=phase[0]==="l"?Number(phase.slice(1)):40+Number(phase.slice(1));
+  for(const item of seq.items){
+   const v=gear?.[item.id]?.[item.slot],value=gearValue(v);
+   if(target<=40&&v?.rank==="UR"&&Number.isInteger(v.level)&&v.level>=target)continue;
+   if(value===null)return {status:"unknown",phase,source:seq.source,...item};
+   if(value<target)return {status:"next",phase,source:seq.source,...item,target,value};
+  }
+ }
+ return {status:"complete"};
+}
+
+root.LWStrategy=Object.freeze({version:"1.12.7",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone});
 })(globalThis);
