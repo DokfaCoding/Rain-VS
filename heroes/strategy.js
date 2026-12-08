@@ -410,7 +410,7 @@ function nextGearAction(squads,gear,prefs,stock,costFn){
  if(!teams.length)return {status:"incomplete",team:0};
  const gates=teams.map(ids=>gate(gear,ids)),reservations=[],waiting=[];
  const result=(action,extra={})=>({status:action?.ready?"ready":action?"waiting":"complete",action:action||null,reservations,waiting,...extra});
- const issue=(team,m)=>({status:m.status==="unknown"?"unknown":"incomplete",team,...m,reservations,waiting});
+ const issue=(team,m)=>({...m,status:m.status==="unknown"?"unknown":m.status==="unsupported"?"unsupported":"incomplete",team,reservations,waiting});
  const seen=new Set(),duplicates=[];
  for(let i=0;i<teams.length;i++)for(const id of teams[i])if(id){if(seen.has(id))duplicates.push(id);seen.add(id)}
  if(duplicates.length)return {status:"conflict",ids:[...new Set(duplicates)],reservations,waiting};
@@ -422,6 +422,7 @@ function nextGearAction(squads,gear,prefs,stock,costFn){
  for(let i=0;i<teams.length;i++){
   if(!gates.slice(0,i).every(g=>g.mythicDone))break;
   if(gates[i].mythicDone)continue;
+  if(i>0&&!gates.every(g=>g.level40))break;
   const ids=teams[i],seq=strategyOrder(ids,"p25",prefs,opts(ids));
   if(seq){
    const item=seq.items.find(x=>{const n=progressValue(gear?.[x.id]?.[x.slot]);return n!==null&&n>=60&&n<65});
@@ -435,13 +436,13 @@ function nextGearAction(squads,gear,prefs,stock,costFn){
  function main(i,levelOnly=false){
   const m=checked(i,p=>!levelOnly||p[0]==="l");if(m.status!=="next")return m;
   const a=act(i,m,m.target,m.phase[0]==="l"?"level":m.phase==="p25"?"mythic":"promotion");
-  if(!a)return {status:"unknown",...m};
+  if(!a)return {...m,status:"unknown"};
   if(a.ready)return {status:"ready",action:a};
-  if(a.kind==="level"||a.unknown.length)return {status:"waiting",action:a};
+  if(a.kind==="level")return {status:"waiting",action:a};
   const planKey=a.kind==="mythic"?"gearMythicBP":"gearBP",required=a.cost[planKey];
   if(required&&!reservations.some(r=>r.team===i&&r.key===planKey))reservations.push({team:i,id:a.id,slot:a.slot,key:planKey,required,held:Number.isFinite(stock?.[planKey])?Math.min(stock[planKey],required):null});
   // Do not spend a cheaper legendary star when the whole intended milestone is unfunded.
-  if(!a.missing[planKey])return {status:"waiting",action:a};
+  if(a.unknown.includes(planKey)||!a.missing[planKey])return {status:"waiting",action:a};
   if(!waiting.some(w=>w.team===i&&w.id===a.id&&w.slot===a.slot&&w.target===a.target))waiting.push(a);
   return {status:"blockedPlans",action:a,phase:m.phase};
  }
