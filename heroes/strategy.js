@@ -369,5 +369,133 @@ function strategyMilestone(ids,gear,prefs,opts={}){
  return {status:"complete"};
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.7",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone});
+
+// Allocation engine: only current T1-T3; future formations remain a separate simulation.
+const budgetKeys=["gearOre","gearGold","gearCeramic","gearBP","gearMythicBP"];
+function progressValue(v){if(v?.rank==="UR"&&v.level<40&&Number.isInteger(v.level)&&v.level>=0)return v.level;return gearValue(v)}
+function costBetween(costFn,v,target){
+ const n=progressValue(v);if(n===null||target<=n)return null;
+ const c=costFn("UR",v.level,Math.min(40,target),v.level===40?v.step:0,Math.max(0,target-40));
+ return c&&budgetKeys.every(k=>Number.isFinite(c[k])&&c[k]>=0)?c:null;
+}
+function budgetCheck(cost,stock){
+ const missing={},unknown=[];
+ for(const k of budgetKeys){if(!cost[k])continue;const n=stock?.[k];if(!Number.isFinite(n)||n<0)unknown.push(k);else if(n<cost[k])missing[k]=cost[k]-n}
+ return {ready:!unknown.length&&!Object.keys(missing).length,missing,unknown};
+}
+function gearAction(team,item,target,gear,stock,costFn,kind,goal=target){
+ const v=gear?.[item.id]?.[item.slot],value=progressValue(v),cost=costBetween(costFn,v,target);
+ if(!cost)return null;
+ return {team,id:item.id,slot:item.slot,phase:item.phase,source:item.source,from:value,target,goal,kind,cost,...budgetCheck(cost,stock)};
+}
+function pendingFor(ids,gear,prefs,opts,filter){
+ for(const phase of phases){
+  if(!filter(phase))continue;
+  const r=strategyOrder(ids,phase,prefs,opts);if(!r)return {status:"unsupported",phase};
+  const target=phase[0]==="l"?Number(phase.slice(1)):40+Number(phase.slice(1));
+  for(const item of r.items){
+   const v=gear?.[item.id]?.[item.slot];
+   if(target<=40&&v?.rank==="UR"&&Number.isInteger(v.level)&&v.level>=target)continue;
+   const value=progressValue(v);
+   if(value===null)return {status:"unknown",phase,...item};
+   if(value<target)return {status:"next",phase,source:r.source,...item,target,value};
+  }
+ }
+ return {status:"complete"};
+}
+function nextGearAction(squads,gear,prefs,stock,costFn){
+ if(prefs?.mode==="manual")return {status:"manual"};
+ if(typeof costFn!=="function")return {status:"unsupported"};
+ const teams=(squads||[]).slice(0,3).map(q=>q?.slots||[]);
+ if(!teams.length)return {status:"incomplete",team:0};
+ const gates=teams.map(ids=>gate(gear,ids)),reservations=[],waiting=[];
+ const result=(action,extra={})=>({status:action?.ready?"ready":action?"waiting":"complete",action:action||null,reservations,waiting,...extra});
+ const issue=(team,m)=>({status:m.status==="unknown"?"unknown":"incomplete",team,...m,reservations,waiting});
+ const seen=new Set(),duplicates=[];
+ for(let i=0;i<teams.length;i++)for(const id of teams[i])if(id){if(seen.has(id))duplicates.push(id);seen.add(id)}
+ if(duplicates.length)return {status:"conflict",ids:[...new Set(duplicates)],reservations,waiting};
+ const opts=ids=>({front:selectedFront(prefs,ids)});
+ const checked=(i,filter)=>rosterKey(teams[i])?pendingFor(teams[i],gear,prefs,opts(teams[i]),filter):{status:"incomplete"};
+ const act=(i,m,target,kind,goal=target)=>gearAction(i,m,target,gear,stock,costFn,kind,goal);
+ // A mythic promotion may jump ahead of legendary work, but only on the earliest
+ // eligible team and on the first already-4-star item in its mythic order.
+ for(let i=0;i<teams.length;i++){
+  if(!gates.slice(0,i).every(g=>g.mythicDone))break;
+  if(gates[i].mythicDone)continue;
+  const ids=teams[i],seq=strategyOrder(ids,"p25",prefs,opts(ids));
+  if(seq){
+   const item=seq.items.find(x=>{const n=progressValue(gear?.[x.id]?.[x.slot]);return n!==null&&n>=60&&n<65});
+   if(item){const a=act(i,{...item,phase:"p25",source:seq.source},65,"mythic");
+    if(a?.ready)return result(a);
+    if(a&&a.cost.gearMythicBP){reservations.push({team:i,id:a.id,slot:a.slot,key:"gearMythicBP",required:a.cost.gearMythicBP,held:Number.isFinite(stock?.gearMythicBP)?Math.min(stock.gearMythicBP,a.cost.gearMythicBP):null});waiting.push(a)}
+   }
+  }
+  break;
+ }
+ function main(i,levelOnly=false){
+  const m=checked(i,p=>!levelOnly||p[0]==="l");if(m.status!=="next")return m;
+  const a=act(i,m,m.target,m.phase[0]==="l"?"level":m.phase==="p25"?"mythic":"promotion");
+  if(!a)return {status:"unknown",...m};
+  if(a.ready)return {status:"ready",action:a};
+  if(a.kind==="level"||a.unknown.length)return {status:"waiting",action:a};
+  const planKey=a.kind==="mythic"?"gearMythicBP":"gearBP",required=a.cost[planKey];
+  if(required&&!reservations.some(r=>r.team===i&&r.key===planKey))reservations.push({team:i,id:a.id,slot:a.slot,key:planKey,required,held:Number.isFinite(stock?.[planKey])?Math.min(stock[planKey],required):null});
+  // Do not spend a cheaper legendary star when the whole intended milestone is unfunded.
+  if(!a.missing[planKey])return {status:"waiting",action:a};
+  if(!waiting.some(w=>w.team===i&&w.id===a.id&&w.slot===a.slot&&w.target===a.target))waiting.push(a);
+  return {status:"blockedPlans",action:a,phase:m.phase};
+ }
+ function prepare(i,phase){
+  if(!rosterKey(teams[i]))return {status:"incomplete"};
+  const seq=strategyOrder(teams[i],phase,prefs,opts(teams[i]));if(!seq)return {status:"unsupported",phase};
+  for(const item of seq.items){
+   const v=progressValue(gear?.[item.id]?.[item.slot]);
+   if(v===null)return {status:"unknown",...item,phase};
+   if(v<40)return {status:"incomplete",...item,phase};
+   if(v===65||(v-40)%5===4)continue;
+   const target=40+Math.floor((v-40)/5)*5+4,a=act(i,{...item,phase,source:seq.source},target,"prepare");
+   if(!a||a.cost.gearBP||a.cost.gearMythicBP)return {status:"unknown",...item,phase};
+   return {status:a.ready?"ready":"waiting",action:a};
+  }
+  return {status:"complete"};
+ }
+ function resolve(i,m){if(m.status==="ready"||m.status==="waiting")return result(m.action);if(m.status==="complete"||m.status==="blockedPlans")return null;return issue(i,m)}
+ // T1 always returns to the front of the queue.
+ const first=main(0);let r=resolve(0,first);if(r)return r;
+ if(first.status==="blockedPlans"){
+  r=resolve(0,prepare(0,first.phase));if(r)return r;
+  if(!gates[0].prepared)return {status:"incomplete",team:0,reservations,waiting};
+ }
+ // T2 and T3 reach exactly level 40 before their promotion preparation.
+ for(let i=1;i<teams.length;i++){r=resolve(i,main(i,true));if(r)return r}
+ // A later team's legendary plans cannot be spent until previous teams have
+ // all reached 4 stars + 4/5; mythic plans need all earlier teams mythic.
+ for(let i=1;i<teams.length;i++){
+  const m=checked(i,p=>p[0]==="p");
+  if(m.status==="complete")continue;
+  if(m.status!=="next")return issue(i,m);
+  const allow=m.phase==="p25"?gates.slice(0,i).every(g=>g.mythicDone):gates.slice(0,i).every(g=>g.legendaryDone);
+  if(allow){const next=main(i);r=resolve(i,next);if(r)return r;if(next.status==="complete")continue}
+  r=resolve(i,prepare(i,m.phase));if(r)return r;
+  if(!gates[i].prepared)return {status:"incomplete",team:i,reservations,waiting};
+ }
+ if(waiting.length)return result(waiting[0]);
+ return {status:gates.every(g=>g.mythicDone)?"complete":"locked",reservations,waiting};
+}
+function simulateGearProgress(squads,gear,prefs,stock,costFn,limit=3){
+ let projected=gear,budget={...stock};const actions=[];let next;
+ const n=Math.max(1,Math.min(10,Number.isInteger(limit)?limit:3));
+ for(let j=0;j<=n;j++){
+  next=nextGearAction(squads,projected,prefs,budget,costFn);
+  if(j===n||next.status!=="ready")break;
+  const a=next.action,old=projected[a.id][a.slot],v={...old,level:Math.min(40,a.target),step:Math.max(0,a.target-40)};
+  delete v.stepEstimated;
+  projected={...projected,[a.id]:{...projected[a.id],[a.slot]:v}};
+  for(const k of budgetKeys)if(a.cost[k])budget[k]-=a.cost[k];
+  actions.push({...a,reservations:next.reservations,waiting:next.waiting});
+ }
+ return {actions,next,remaining:budget};
+}
+
+root.LWStrategy=Object.freeze({version:"1.12.8",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck});
 })(globalThis);
