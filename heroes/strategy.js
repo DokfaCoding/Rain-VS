@@ -130,6 +130,7 @@ const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
  const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{}};
+ const date=raw?.ewSchuylerDate;if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out.ewSchuylerDate=date;
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
   if(v==="yes"||v==="no")out.cards41[n]=v;
@@ -608,5 +609,25 @@ function ewLocalMilestone(ids,entries={},context={}){
  return airS2?{status:"timeline",unavailable,firstWaveDone:true}:{status:"complete"};
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.1",ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+
+// Local S2 / pre-release S3 Air EW budget. No actual spend or global allocation.
+function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,optionalCost=null,retention="unknown"}={}){
+ const valid=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
+ if(!valid(minCost)||!valid(idealCost)||idealCost<minCost)return null;
+ const knownStock=valid(stock),knownProjection=knownStock&&(days===0||valid(days)&&valid(weekly));
+ const projected=knownProjection?Math.floor(stock+(days===0?0:weekly*days/7)):null;
+ // A known current stock is a conservative lower bound when projected gains are unknown.
+ const budget=projected??(knownStock?stock:null);
+ const result={minimum:minCost,ideal:idealCost,projected,budget,knownProjection,missingMin:budget===null?null:Math.max(0,minCost-budget),missingIdeal:budget===null?null:Math.max(0,idealCost-budget),optional:"unknown"};
+ if(retention==="replace")result.optional="avoid";
+ else if(retention==="keep"&&valid(optionalCost)&&budget!==null){
+  // Optional spending can never eat the forecast ideal reserve. It must also be affordable now.
+  if(stock<optionalCost)result.optional="notFunded";
+  else if(budget-optionalCost>=idealCost)result.optional="compatible";
+  else result.optional=knownProjection?"reserve":"unknown";
+ }
+ return result;
+}
+
+root.LWStrategy=Object.freeze({version:"1.13.2",ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
