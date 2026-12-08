@@ -592,26 +592,33 @@ function ewReference(ids){
 function ewLocalMilestone(ids,entries={},context={}){
  const ref=ewReference(ids);if(!ref)return {status:"unsupported"};
  const unavailable=ref.order.filter(id=>entries[id]?.released!==true);
- // S2 Air: the inexpensive first milestone takes precedence over another DVA wave.
- const airS2=ref.f==="air"&&context.season===2&&entries.dva?.released===true&&entries.carlie?.released===true&&unavailable.length===3&&["schuyler","lucius","morrison"].every(id=>unavailable.includes(id));
- if(unavailable.length&&!airS2)return {status:"timeline",unavailable};
- const targets=airS2?[10]:ewMilestones,order=airS2?["dva","carlie"]:ref.order;
- for(const target of targets){
-  for(const id of order){
-   const e=entries[id],level=e?.level;
-   if(!Number.isInteger(level)||level<0||level>30)return {status:"unknown",id,target};
-   if(level>=target)continue;
-   if(e.minimum===true||e.grade==null)return {status:"unknown",id,target};
-   if(e.grade!==5)return {status:"grade",id,target,from:level};
-   return {status:"next",id,target,from:level,provisional:target===30&&ref.provisional30};
-  }
+ const earlyAir=ref.f==="air"&&[1,2,3].includes(context.season)&&unavailable.length>0;
+ function step(id,target){
+  const e=entries[id],level=e?.level;
+  if(e?.released!==true)return null;
+  if(!Number.isInteger(level)||level<0||level>30)return {status:"unknown",id,target};
+  if(level>=target)return null;
+  if(e.minimum===true||e.grade==null)return {status:"unknown",id,target};
+  if(e.grade!==5)return {status:"grade",id,target,from:level};
+  return {status:"next",id,target,from:level,provisional:target===30&&ref.provisional30};
  }
- return airS2?{status:"timeline",unavailable,firstWaveDone:true}:{status:"complete"};
+ if(earlyAir){
+  // DVA 20 in S1; Carlie 20 in S2; Schuyler 20 when released in S3.
+  // Never propose an unreleased weapon or a later milestone ahead of these targets.
+  for(const id of ["dva","carlie","schuyler"]){
+   if(entries[id]?.released!==true)continue;
+   for(const target of [10,20]){const m=step(id,target);if(m)return m}
+  }
+  const reserveSchuyler=[2,3].includes(context.season)&&entries.carlie?.released===true&&entries.schuyler?.released!==true&&entries.dva?.level>=20&&entries.carlie?.level>=20;
+  return {status:"timeline",unavailable,earlyAir:true,reserveSchuyler};
+ }
+ if(unavailable.length)return {status:"timeline",unavailable};
+ for(const target of ewMilestones)for(const id of ref.order){const m=step(id,target);if(m)return m}
+ return {status:"complete"};
 }
 
-
 // Local S2 / pre-release S3 Air EW budget. No actual spend or global allocation.
-function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,optionalCost=null,retention="unknown"}={}){
+function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,optionalCost=null}={}){
  const valid=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
  if(!valid(minCost)||!valid(idealCost)||idealCost<minCost)return null;
  const knownStock=valid(stock),knownProjection=knownStock&&(days===0||valid(days)&&valid(weekly));
@@ -619,8 +626,7 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  // A known current stock is a conservative lower bound when projected gains are unknown.
  const budget=projected??(knownStock?stock:null);
  const result={minimum:minCost,ideal:idealCost,projected,budget,knownProjection,missingMin:budget===null?null:Math.max(0,minCost-budget),missingIdeal:budget===null?null:Math.max(0,idealCost-budget),optional:"unknown"};
- if(retention==="replace")result.optional="avoid";
- else if(retention==="keep"&&valid(optionalCost)&&budget!==null){
+ if(valid(optionalCost)&&budget!==null){
   // Optional spending can never eat the forecast ideal reserve. It must also be affordable now.
   if(stock<optionalCost)result.optional="notFunded";
   else if(budget-optionalCost>=idealCost)result.optional="compatible";
@@ -629,5 +635,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.2",ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.3",ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
