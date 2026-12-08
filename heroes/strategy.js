@@ -130,7 +130,7 @@ const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
  const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{}};
- const date=raw?.ewSchuylerDate;if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out.ewSchuylerDate=date;
+ for(const key of ["ewSchuylerDate","ewLuciusDate"]){const date=raw?.[key];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out[key]=date;}
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
   if(v==="yes"||v==="no")out.cards41[n]=v;
@@ -592,7 +592,7 @@ function ewReference(ids){
 function ewLocalMilestone(ids,entries={},context={}){
  const ref=ewReference(ids);if(!ref)return {status:"unsupported"};
  const unavailable=ref.order.filter(id=>entries[id]?.released!==true);
- const earlyAir=ref.f==="air"&&[1,2,3].includes(context.season)&&unavailable.length>0;
+ const earlyAir=ref.f==="air"&&[1,2,3,4].includes(context.season)&&unavailable.length>0;
  function step(id,target){
   const e=entries[id],level=e?.level;
   if(e?.released!==true)return null;
@@ -605,12 +605,17 @@ function ewLocalMilestone(ids,entries={},context={}){
  if(earlyAir){
   // DVA 20 in S1; Carlie 20 in S2; Schuyler 20 when released in S3.
   // Never propose an unreleased weapon or a later milestone ahead of these targets.
-  for(const id of ["dva","carlie","schuyler"]){
+  for(const id of ["dva","carlie","schuyler","lucius"]){
    if(entries[id]?.released!==true)continue;
    for(const target of [10,20]){const m=step(id,target);if(m)return m}
   }
   const reserveSchuyler=[2,3].includes(context.season)&&entries.carlie?.released===true&&entries.schuyler?.released!==true&&entries.dva?.level>=20&&entries.carlie?.level>=20;
-  return {status:"timeline",unavailable,earlyAir:true,reserveSchuyler};
+  // S3: DVA30 is the first optional spend; Schuyler30 only with enough for Lucius30.
+  const reserveLucius=[3,4].includes(context.season)&&entries.schuyler?.released===true&&entries.lucius?.released!==true&&["dva","carlie","schuyler"].every(id=>entries[id]?.level>=20);
+  if(entries.lucius?.released===true){
+   for(const id of ["dva","lucius","schuyler"]){const m=step(id,30);if(m)return m}
+  }
+  return {status:"timeline",unavailable,earlyAir:true,reserveSchuyler,reserveLucius};
  }
  if(unavailable.length)return {status:"timeline",unavailable};
  for(const target of ewMilestones)for(const id of ref.order){const m=step(id,target);if(m)return m}
@@ -635,5 +640,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.3",ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.4",ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
