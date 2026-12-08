@@ -588,12 +588,15 @@ function ewReference(ids){
  const p=composition(ids);if(!p||p.type!=="classic"||p.sarah)return null;
  return {f:p.f,order:[...ewOrders[p.f]],provisional30:p.f==="missile"};
 }
-function ewLocalMilestone(ids,entries={}){
+function ewLocalMilestone(ids,entries={},context={}){
  const ref=ewReference(ids);if(!ref)return {status:"unsupported"};
  const unavailable=ref.order.filter(id=>entries[id]?.released!==true);
- if(unavailable.length)return {status:"timeline",unavailable};
- for(const target of ewMilestones){
-  for(const id of ref.order){
+ // S2 Air: the inexpensive first milestone takes precedence over another DVA wave.
+ const airS2=ref.f==="air"&&context.season===2&&entries.dva?.released===true&&entries.carlie?.released===true&&unavailable.length===3&&["schuyler","lucius","morrison"].every(id=>unavailable.includes(id));
+ if(unavailable.length&&!airS2)return {status:"timeline",unavailable};
+ const targets=airS2?[10]:ewMilestones,order=airS2?["dva","carlie"]:ref.order;
+ for(const target of targets){
+  for(const id of order){
    const e=entries[id],level=e?.level;
    if(!Number.isInteger(level)||level<0||level>30)return {status:"unknown",id,target};
    if(level>=target)continue;
@@ -602,8 +605,8 @@ function ewLocalMilestone(ids,entries={}){
    return {status:"next",id,target,from:level,provisional:target===30&&ref.provisional30};
   }
  }
- return {status:"complete"};
+ return airS2?{status:"timeline",unavailable,firstWaveDone:true}:{status:"complete"};
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.0",ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.1",ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
