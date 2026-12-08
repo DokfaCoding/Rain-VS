@@ -130,7 +130,7 @@ const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
  const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{}};
- for(const key of ["ewSchuylerDate","ewLuciusDate"]){const date=raw?.[key];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out[key]=date;}
+ for(const key of ["ewSchuylerDate","ewLuciusDate","ewMorrisonDate"]){const date=raw?.[key];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out[key]=date;}
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
   if(v==="yes"||v==="no")out.cards41[n]=v;
@@ -586,13 +586,15 @@ const ewOrders=Object.freeze({
 const ewMilestones=Object.freeze([10,20,30]);
 const ewOrientations=Object.freeze(["focus","balanced","multi"]);
 function ewReference(ids){
- const p=composition(ids);if(!p||p.type!=="classic"||p.sarah)return null;
+ const p=composition(ids);if(!p)return null;
+ if(p.f==="air"&&(p.type==="classic"||p.type==="murphy"))return {f:"air",order:ewOrders.air.map(id=>id==="carlie"&&p.type==="murphy"?"murphy":id),provisional30:false,sarah:p.sarah,hybrid:p.type==="murphy"};
+ if(p.type!=="classic"||p.sarah)return null;
  return {f:p.f,order:[...ewOrders[p.f]],provisional30:p.f==="missile"};
 }
 function ewLocalMilestone(ids,entries={},context={}){
  const ref=ewReference(ids);if(!ref)return {status:"unsupported"};
+ const season=context.season,air=ref.f==="air",target=composition(context.target),hybrid=air&&(ref.hybrid||target?.f==="air"&&target.type==="murphy"),defender=ref.hybrid?"murphy":"carlie";
  const unavailable=ref.order.filter(id=>entries[id]?.released!==true);
- const earlyAir=ref.f==="air"&&[1,2,3,4].includes(context.season)&&unavailable.length>0;
  function step(id,target){
   const e=entries[id],level=e?.level;
   if(e?.released!==true)return null;
@@ -602,26 +604,41 @@ function ewLocalMilestone(ids,entries={},context={}){
   if(e.grade!==5)return {status:"grade",id,target,from:level};
   return {status:"next",id,target,from:level,provisional:target===30&&ref.provisional30};
  }
- if(earlyAir){
-  // DVA 20 in S1; Carlie 20 in S2; Schuyler 20 when released in S3.
-  // Never propose an unreleased weapon or a later milestone ahead of these targets.
-  for(const id of ["dva","carlie","schuyler","lucius"]){
-   if(entries[id]?.released!==true)continue;
-   for(const target of [10,20]){const m=step(id,target);if(m)return m}
-  }
-  const reserveSchuyler=[2,3].includes(context.season)&&entries.carlie?.released===true&&entries.schuyler?.released!==true&&entries.dva?.level>=20&&entries.carlie?.level>=20;
-  // S3: DVA30 is the first optional spend; Schuyler30 only with enough for Lucius30.
-  const reserveLucius=[3,4].includes(context.season)&&entries.schuyler?.released===true&&entries.lucius?.released!==true&&["dva","carlie","schuyler"].every(id=>entries[id]?.level>=20);
+ const seq=pairs=>{for(const [id,n] of pairs){const m=step(id,n);if(m)return m}return null};
+ const ready=(id,n)=>entries[id]?.released===true&&entries[id]?.level>=n;
+ if(air&&([1,2,3,4].includes(season)||season===5&&unavailable.length||ref.hybrid||ref.sarah)){
+  const first=["dva",defender,"schuyler","lucius","morrison"].flatMap(id=>id==="murphy"?[[id,10]]:[[id,10],[id,20]]);
+  const m=seq(first);if(m)return m;
+  const reserveSchuyler=[2,3].includes(season)&&ready("dva",20)&&ready(defender,ref.hybrid?10:20)&&entries.schuyler?.released!==true&&entries[defender]?.released===true;
+  const reserveLucius=[3,4].includes(season)&&ready("dva",20)&&ready(defender,ref.hybrid?10:20)&&ready("schuyler",20)&&entries.lucius?.released!==true;
   if(entries.lucius?.released===true){
-   for(const id of ["dva","lucius","schuyler"]){const m=step(id,30);if(m)return m}
+   if(hybrid&&season>=4){const x=step("murphy",10);if(x)return x}
+   const x=seq([["dva",30],["lucius",30],["schuyler",30]]);
+   const reserveMorrison=!entries.morrison?.released&&[4,5].includes(season);
+   if(x)return {...x,reserveMorrison};
+   if(reserveMorrison)return {status:"timeline",unavailable,earlyAir:true,reserveMorrison};
+   if(entries.morrison?.released){
+    const y=seq([["morrison",30],...(ref.hybrid?[]:[["carlie",30]])]);if(y)return y;
+    return {status:"complete",hybrid:ref.hybrid};
+   }
   }
   return {status:"timeline",unavailable,earlyAir:true,reserveSchuyler,reserveLucius};
  }
  if(unavailable.length)return {status:"timeline",unavailable};
+ if(air&&hybrid&&season>=4){const m=step("murphy",10);if(m)return m}
  for(const target of ewMilestones)for(const id of ref.order){const m=step(id,target);if(m)return m}
  return {status:"complete"};
 }
-
+function ewT2Opportunity({t1,entries={},t2,t2Entries={},orientation,season}={}){
+ const ref=ewReference(t1),other=ewReference(t2);
+ if(!ref||ref.f!=="air"||!other||!["balanced","multi"].includes(orientation)||!(season>=5))return null;
+ if(!["dva","lucius","schuyler"].every(id=>entries[id]?.released===true&&entries[id]?.level>=30)||entries.morrison?.released!==true||!(entries.morrison.level>=20))return null;
+ const defender=ref.hybrid?"murphy":"carlie",level=ref.hybrid?10:20;
+ if(!(entries[defender]?.level>=level)||!(entries.morrison.level<30||!ref.hybrid&&entries.carlie.level<30))return null;
+ if(t2.some(id=>t1.includes(id)))return null;
+ for(const id of other.order){const e=t2Entries[id];if(e?.released!==true)continue;if(!Number.isInteger(e.level)||e.minimum&&e.level<10||e.grade==null&&e.level<10)return {status:"unknown",id,target:10};if(e.level>=10)continue;if(e.grade!==5)return {status:"grade",id,target:10};return {status:"next",id,target:10,from:e.level}}
+ return null;
+}
 // Local S2 / pre-release S3 Air EW budget. No actual spend or global allocation.
 function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,optionalCost=null}={}){
  const valid=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
@@ -640,5 +657,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.4",ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.5",ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
