@@ -129,7 +129,7 @@ const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15
 const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
- const out={mode:raw?.mode==="manual"?"manual":"guided",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{}};
+ const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{}};
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
   if(v==="yes"||v==="no")out.cards41[n]=v;
@@ -574,5 +574,36 @@ function gearForecasts(squads,gear,prefs,stock,costFn){
  return {status:"active",mythic:mythic(),legendary:legendary(),preparation:preparation()};
 }
 
-root.LWStrategy=Object.freeze({version:"1.12.9",phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+
+// EW reference from Dokfa, 2026-12-08. Full classic teams, all weapons released.
+// Allocation across squads, early-season savings and hybrid priorities deliberately not decided.
+const ewOrders=Object.freeze({
+ tank:Object.freeze(["kimberly","murphy","marshall","williams","stetmann"]),
+ air:Object.freeze(["dva","lucius","schuyler","morrison","carlie"]),
+ missile:Object.freeze(["tesla","swift","adam","mcgregor","fiona"])
+});
+const ewMilestones=Object.freeze([10,20,30]);
+const ewOrientations=Object.freeze(["focus","balanced","multi"]);
+function ewReference(ids){
+ const p=composition(ids);if(!p||p.type!=="classic"||p.sarah)return null;
+ return {f:p.f,order:[...ewOrders[p.f]],provisional30:p.f==="missile"};
+}
+function ewLocalMilestone(ids,entries={}){
+ const ref=ewReference(ids);if(!ref)return {status:"unsupported"};
+ const unavailable=ref.order.filter(id=>entries[id]?.released!==true);
+ if(unavailable.length)return {status:"timeline",unavailable};
+ for(const target of ewMilestones){
+  for(const id of ref.order){
+   const e=entries[id],level=e?.level;
+   if(!Number.isInteger(level)||level<0||level>30)return {status:"unknown",id,target};
+   if(level>=target)continue;
+   if(e.minimum===true||e.grade==null)return {status:"unknown",id,target};
+   if(e.grade!==5)return {status:"grade",id,target,from:level};
+   return {status:"next",id,target,from:level,provisional:target===30&&ref.provisional30};
+  }
+ }
+ return {status:"complete"};
+}
+
+root.LWStrategy=Object.freeze({version:"1.13.0",ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
