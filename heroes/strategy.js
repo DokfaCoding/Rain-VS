@@ -130,7 +130,7 @@ const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
  const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{},ewTank30:raw?.ewTank30==="offense"?"offense":"survival",ewTankDates:{}};
- for(const id of ["kimberly","murphy","marshall","williams","stetmann","lucius","adam"]){const date=raw?.ewTankDates?.[id];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out.ewTankDates[id]=date;}
+ for(const id of ["kimberly","murphy","marshall","williams","stetmann","lucius","adam","tesla","swift","mcgregor","fiona"]){const date=raw?.ewTankDates?.[id];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out.ewTankDates[id]=date;}
  for(const key of ["ewSchuylerDate","ewLuciusDate","ewMorrisonDate"]){const date=raw?.[key];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out[key]=date;}
  for(const n of [4,5]){
   const v=raw?.cards41?.[n];
@@ -584,6 +584,8 @@ const ewOrders=Object.freeze({
  air:Object.freeze(["dva","lucius","schuyler","morrison","carlie"]),
  missile:Object.freeze(["tesla","swift","adam","mcgregor","fiona"])
 });
+const ewMissile30=Object.freeze(["swift","tesla","adam","mcgregor","fiona"]);
+const ewMissileTimeline=Object.freeze(["tesla","swift","mcgregor","adam","fiona"]);
 const ewMilestones=Object.freeze([10,20,30]);
 const ewOrientations=Object.freeze(["focus","balanced","multi"]);
 function ewReference(ids){
@@ -591,7 +593,7 @@ function ewReference(ids){
  if(p.f==="tank"&&["luciusWilliams","scarlettAdam"].includes(p.type))return {f:"tank",order:p.type==="luciusWilliams"?["kimberly","murphy","marshall","lucius","stetmann"]:["kimberly","murphy","marshall","adam"],tankType:p.type,provisional30:false};
  if(p.f==="air"&&(p.type==="classic"||p.type==="murphy"))return {f:"air",order:ewOrders.air.map(id=>id==="carlie"&&p.type==="murphy"?"murphy":id),provisional30:false,sarah:p.sarah,hybrid:p.type==="murphy"};
  if(p.type!=="classic"||p.sarah)return null;
- return {f:p.f,order:[...ewOrders[p.f]],provisional30:p.f==="missile"};
+ return {f:p.f,order:[...ewOrders[p.f]],...(p.f==="missile"?{order30:[...ewMissile30]}:{}),provisional30:false};
 }
 
 function ewTankPlan(ids,entries={},context={}){
@@ -626,9 +628,41 @@ function ewTankPlan(ids,entries={},context={}){
  return {status:hybrid?"tankHybridReady":"complete",...extra,tankReserveOptional:false};
 }
 
+
+function ewMissilePlan(ids,entries={},context={}){
+ const ref=ewReference(ids);if(ref?.f!=="missile")return null;
+ const season=context.season,unavailable=ewMissileTimeline.filter(id=>entries[id]?.released!==true);
+ const future=unavailable.length?{id:unavailable[0],target:20}:null;
+ const extra={missileFuture:future,missileReserveOptional:false};
+ function step(id,target){
+  const e=entries[id],level=e?.level;
+  if(e?.released!==true)return null;
+  if(!Number.isInteger(level)||level<0||level>30)return {status:"unknown",id,target};
+  if(level>=target)return null;
+  if(e.minimum===true||e.grade==null)return {status:"unknown",id,target};
+  if(e.grade!==5)return {status:"grade",id,target,from:level};
+  return {status:"next",id,target,from:level};
+ }
+ // In the release period, achieve 20 on each released weapon, following release chronology.
+ // With all weapons available, catch up in the original waves (Tesla first at 10 and 20).
+ const first=unavailable.length?ewMissileTimeline.flatMap(id=>[[id,10],[id,20]]):[10,20].flatMap(n=>ref.order.map(id=>[id,n]));
+ for(const [id,n] of first){const m=step(id,n);if(m)return {...m,...extra}}
+ // Conservative default for low spenders: no EW30 before S3.
+ if(!Number.isInteger(season)||season<3)return {status:"timeline",unavailable,...extra,missileWait30:true};
+ // Never skip an unreleased higher-priority EW30 to max a lower-priority weapon.
+ // Optional Swift/Tesla upgrades before Adam must preserve the next EW20 reserve.
+ for(const id of ewMissile30){
+  if(entries[id]?.released!==true)break;
+  const m=step(id,30);if(m)return {...m,...extra,missileReserveOptional:!!future};
+ }
+ if(future)return {status:"timeline",unavailable,...extra};
+ return {status:"complete",...extra};
+}
+
 function ewLocalMilestone(ids,entries={},context={}){
  const ref=ewReference(ids);if(!ref)return {status:"unsupported"};
  if(ref.f==="tank"&&context.season!=null)return ewTankPlan(ids,entries,context);
+ if(ref.f==="missile")return ewMissilePlan(ids,entries,context);
  const season=context.season,air=ref.f==="air",target=composition(context.target),hybrid=air&&(ref.hybrid||target?.f==="air"&&target.type==="murphy"),defender=ref.hybrid?"murphy":"carlie";
  const unavailable=ref.order.filter(id=>entries[id]?.released!==true);
  function step(id,target){
@@ -693,5 +727,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.6",ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.7",ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
