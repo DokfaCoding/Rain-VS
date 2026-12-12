@@ -798,8 +798,9 @@ function ewAdvancedSecondary(t2,t3,entries={},context={}){
  }else{
   if(awaken2)return pick(2,awaken2,"awakening");
   if(!done(b2))return pick(2,b2,"second2");
-  if(!done(key2))return pick(2,key2,"core2");
+  // A viable T3 EW10 takes precedence over every new secondary EW30, even in focus mode.
   if(!done(a3))return pick(3,a3,"first3");
+  if(!done(key2))return pick(2,key2,"core2");
   if(awaken3)return pick(3,awaken3,"awakening");
   if(!done(b3))return pick(3,b3,"second3");
   if(!done(c2))return pick(2,c2,"finish2");
@@ -824,7 +825,7 @@ function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false
  const thirdReady=!core.thirdStrong||!core.thirdMissing;
  let t2Gate=complete||standard&&coreReady&&thirdReady?"recommended":early&&orientation!=="focus"&&coreReady?"optional":fast?"accelerated":"locked";
  let t3Gate=highIncome===true&&orientation==="multi"&&t2Gate!=="locked"&&first2.status==="complete"?"accelerated":"locked";
- if(complete&&first2.status==="complete"&&(orientation!=="focus"||ewSquadWave(t2,entries,20).status==="complete"&&ewSquadWave(t2,entries,30,{onlyIds:[...ewCoreStatus(t2,entries).ids,...(ewCoreStatus(t2,entries).thirdStrong?[ewCoreStatus(t2,entries).third]:[])]}).status==="complete"))t3Gate="recommended";
+ if(complete&&first2.status==="complete"&&(orientation!=="focus"||ewSquadWave(t2,entries,20).status==="complete"))t3Gate="recommended";
  const overlap=(x,y)=>x.some(id=>id&&y.includes(id));
  if(overlap(t1,t2))t2Gate="conflict";
  if(overlap(t1,t3)||overlap(t2,t3)||t2Gate==="conflict")t3Gate="conflict";
@@ -884,5 +885,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.13",ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.14",ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
