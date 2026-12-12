@@ -747,11 +747,13 @@ function ewSquadCounts(ids,entries={}){
  return {valid:true,n20,n30,n10,unknown,unreleased};
 }
 
-// Proposed essential EW30 pairs, derived from previously agreed faction priorities.
+// Confirmed essential pairs; third priority is stronger in Tank/Air than Missile.
 const ewCore30=Object.freeze({tank:Object.freeze(["kimberly","murphy"]),air:Object.freeze(["dva","lucius"]),missile:Object.freeze(["swift","tesla"])});
+const ewThird30=Object.freeze({tank:"marshall",air:"schuyler",missile:"adam"});
 function ewCoreStatus(ids,entries={}){
- const p=composition(ids),core=p?ewCore30[p.f].filter(id=>ids.includes(id)):[];
- return {ids:core,missing:core.filter(id=>entries[id]?.released!==true||entries[id]?.level<30||!Number.isInteger(entries[id]?.level)),provisional:true};
+ const p=composition(ids),core=p?ewCore30[p.f].filter(id=>ids.includes(id)):[],third=p&&ids.includes(ewThird30[p.f])?ewThird30[p.f]:null;
+ const maxed=id=>entries[id]?.released===true&&Number.isInteger(entries[id]?.level)&&entries[id].level===30;
+ return {ids:core,missing:core.filter(id=>!maxed(id)),third,thirdMissing:!!third&&!maxed(third),thirdStrong:!!third&&p.f!=="missile",faction:p?.f??null,provisional:false};
 }
 function ewAwakeningMilestone(ids,entries={},season){
  if(!(season>=6)||!rosterKey(ids))return null;
@@ -776,7 +778,11 @@ function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false
  const fast=highIncome===true&&orientation!=="focus"&&Number.isInteger(season)&&season>=1&&counts.valid&&!counts.unknown&&counts.n10>0&&counts.n10+counts.unreleased===5;
  // Advanced parallel EW20 only while every released T1 weapon is maxed, or after full T1.
  const ahead=fast&&counts.n30>0&&counts.n30+counts.unreleased===5;
- let t2Gate=complete||standard?"recommended":early&&orientation!=="focus"&&!core.missing.length?"optional":fast?"accelerated":"locked";
+ // Two key EW30s unlock the early option. A third is strongly preferred for Tank/Air.
+ // For Missile, Adam remains third in the reference order, not a hard requirement.
+ const coreReady=core.missing.length===0;
+ const thirdReady=!core.thirdStrong||!core.thirdMissing;
+ let t2Gate=complete||standard&&coreReady&&thirdReady?"recommended":early&&orientation!=="focus"&&coreReady?"optional":fast?"accelerated":"locked";
  let t3Gate=highIncome===true&&orientation==="multi"&&t2Gate!=="locked"&&first2.status==="complete"?"accelerated":"locked";
  if(complete&&first2.status==="complete"&&(orientation!=="focus"||ewSquadCounts(t2,entries).n30===5))t3Gate="recommended";
  const overlap=(x,y)=>x.some(id=>id&&y.includes(id));
@@ -826,5 +832,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.11",ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.12",ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
