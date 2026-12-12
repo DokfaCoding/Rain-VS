@@ -632,12 +632,17 @@ function ewTankPlan(ids,entries={},context={}){
 
 
 // Optional Lucius is independent of the classic five-hero completion target.
-function ewSquadWave(ids,entries={},target=10){
+function ewSquadWave(ids,entries={},target=10,context={}){
  const ref=ewReference(ids);
- if(!rosterKey(ids)||![10,20].includes(target))return {status:"unknown"};
- const order=ref?[...ref.order.filter(id=>ids.includes(id)),...ids.filter(id=>!ref.order.includes(id))]:ids;
+ if(!rosterKey(ids)||![10,20,30].includes(target))return {status:"unknown",target};
+ const p=composition(ids);
+ const base=target===30&&p?.f==="tank"&&context.tank30==="offense"?["kimberly","marshall","murphy","williams","stetmann"]:target===30&&ref?.order30?ref.order30:ref?.order;
+ const order=context.onlyIds?context.onlyIds.filter(id=>ids.includes(id)):base?[...base.filter(id=>ids.includes(id)),...ids.filter(id=>!base.includes(id))]:ids;
+ // Imported defenders retain their earlier EW10 recommendation; native weapons follow the waves.
+ const selected=target>10&&p?order.filter(id=>ewOrders[p.f].includes(id)):order;
+ if(!selected.length)return {status:"complete",target};
  let available=0;
- for(const id of order){
+ for(const id of selected){
   const e=entries[id];
   if(e?.released===false)continue;
   if(e?.released!==true)return {status:"unknown",id,target};
@@ -755,20 +760,55 @@ function ewCoreStatus(ids,entries={}){
  const maxed=id=>entries[id]?.released===true&&Number.isInteger(entries[id]?.level)&&entries[id].level===30;
  return {ids:core,missing:core.filter(id=>!maxed(id)),third,thirdMissing:!!third&&!maxed(third),thirdStrong:!!third&&p.f!=="missile",faction:p?.f??null,provisional:false};
 }
-function ewAwakeningMilestone(ids,entries={},season){
+function ewAwakeningMilestone(ids,entries={},season,{all=false}={}){
  if(!(season>=6)||!rosterKey(ids))return null;
  const ref=ewReference(ids),order=ref?[...ref.order.filter(id=>ids.includes(id)),...ids.filter(id=>!ref.order.includes(id))]:ids;
- // Prioritize one awakening-enabling EW20, not all awakenings at once.
  const eligible=order.filter(id=>entries[id]?.awakeningSeason<=season&&entries[id]?.released===true);
  if(!eligible.length)return null;
- if(eligible.some(id=>Number.isInteger(entries[id].level)&&entries[id].level>=20))return null;
- const id=eligible[0],e=entries[id],target=20;
+ const ready=id=>Number.isInteger(entries[id].level)&&entries[id].level>=20;
+ if(!all&&eligible.some(ready))return null;
+ const id=eligible.find(id=>!ready(id));if(!id)return null;
+ const e=entries[id],target=20;
  if(!Number.isInteger(e.level)||e.minimum||e.grade==null)return {status:"unknown",id,target,awakening:true};
  if(e.grade!==5)return {status:"grade",id,target,awakening:true};
  return {status:"next",id,target,from:e.level,awakening:true};
 }
+// Post-T1 plan: one shared-stock priority, recalculated from actual levels.
+function ewAdvancedSecondary(t2,t3,entries={},context={}){
+ const {orientation="focus",season,tank30}=context,balanced=orientation!=="focus";
+ const w=(ids,n,onlyIds)=>ewSquadWave(ids,entries,n,{tank30,onlyIds});
+ const a2=w(t2,10),a3=w(t3,10),b2=w(t2,20),b3=w(t3,20),c2=w(t2,30),c3=w(t3,30);
+ const awaken2=ewAwakeningMilestone(t2,entries,season,{all:true}),awaken3=ewAwakeningMilestone(t3,entries,season,{all:true});
+ const core=ewCoreStatus(t2,entries);
+ const important=[...core.ids,...(core.thirdStrong&&core.third?[core.third]:[])];
+ const key2=important.length?w(t2,30,important):c2;
+ const done=x=>x.status==="complete";
+ const pick=(team,wave,phase)=>({team,wave,phase});
+ if(!done(a2))return pick(2,a2,"first2");
+ if(balanced){
+  if(!done(a3))return pick(3,a3,"first3");
+  if(awaken2)return pick(2,awaken2,"awakening");
+  if(awaken3)return pick(3,awaken3,"awakening");
+  if(!done(b2)||!done(b3)){
+   const n2=ewSquadCounts(t2,entries).n20,n3=ewSquadCounts(t3,entries).n20;
+   return !done(b2)&&(done(b3)||n2<=n3)?pick(2,b2,"balanced20"):pick(3,b3,"balanced20");
+  }
+  if(!done(c2))return pick(2,c2,"finish2");
+  if(!done(c3))return pick(3,c3,"finish3");
+ }else{
+  if(awaken2)return pick(2,awaken2,"awakening");
+  if(!done(b2))return pick(2,b2,"second2");
+  if(!done(key2))return pick(2,key2,"core2");
+  if(!done(a3))return pick(3,a3,"first3");
+  if(awaken3)return pick(3,awaken3,"awakening");
+  if(!done(b3))return pick(3,b3,"second3");
+  if(!done(c2))return pick(2,c2,"finish2");
+  if(!done(c3))return pick(3,c3,"finish3");
+ }
+ return {team:null,wave:{status:"complete",target:30},phase:"complete"};
+}
 
-function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false,season,stock=null,reserve=null,advancedReserve=null,cost=null}={}){
+function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false,season,stock=null,reserve=null,advancedReserve=null,cost=null,tank30="survival"}={}){
  const ids=n=>Array.isArray(squads[n])?squads[n]:squads[n]?.slots||[];
  const t1=ids(0),t2=ids(1),t3=ids(2),counts=ewSquadCounts(t1,entries);
  const first2=ewFirstWave(t2,entries),first3=ewFirstWave(t3,entries);
@@ -784,7 +824,7 @@ function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false
  const thirdReady=!core.thirdStrong||!core.thirdMissing;
  let t2Gate=complete||standard&&coreReady&&thirdReady?"recommended":early&&orientation!=="focus"&&coreReady?"optional":fast?"accelerated":"locked";
  let t3Gate=highIncome===true&&orientation==="multi"&&t2Gate!=="locked"&&first2.status==="complete"?"accelerated":"locked";
- if(complete&&first2.status==="complete"&&(orientation!=="focus"||ewSquadCounts(t2,entries).n30===5))t3Gate="recommended";
+ if(complete&&first2.status==="complete"&&(orientation!=="focus"||ewSquadWave(t2,entries,20).status==="complete"&&ewSquadWave(t2,entries,30,{onlyIds:[...ewCoreStatus(t2,entries).ids,...(ewCoreStatus(t2,entries).thirdStrong?[ewCoreStatus(t2,entries).third]:[])]}).status==="complete"))t3Gate="recommended";
  const overlap=(x,y)=>x.some(id=>id&&y.includes(id));
  if(overlap(t1,t2))t2Gate="conflict";
  if(overlap(t1,t3)||overlap(t2,t3)||t2Gate==="conflict")t3Gate="conflict";
@@ -806,9 +846,21 @@ function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false
  const r2={gate:t2Gate,wave:wave2,budget:budget(wave2,t2Gate,hold2)};
  if(prioritizeT3&&(complete||ahead))r2.budget={status:"afterT3"};
  const r3={gate:t3Gate,wave:wave3,budget:budget(wave3,t3Gate,hold3)};
+ let advanced=null;
+ if(complete&&t2Gate!=="conflict"&&t3Gate!=="conflict"){
+  advanced=ewAdvancedSecondary(t2,t3,entries,{orientation,season,tank30});
+  if(advanced.team===null){for(const r of [r2,r3]){r.gate="recommended";r.wave={status:"complete",target:30};r.budget={status:"complete"}}}
+  else{
+   const active=advanced.team===2?r2:r3,other=advanced.team===2?r3:r2;
+   active.gate="recommended";active.wave=advanced.wave;active.budget=budget(active.wave,active.gate,false);
+   other.wave=advanced.team===2?first3:first2;
+   other.budget={status:advanced.team===2?"afterT2":"afterT3"};
+   if(advanced.team===3)other.gate="recommended";
+  }
+ }
  // Shared stock: don't present two simultaneous ready-to-spend actions.
  if(r2.budget.status==="ready"&&r3.budget.status==="ready")r3.budget={...r3.budget,status:"afterT2"};
- return {counts,core,early,standard,complete,fast,ahead,t2:r2,t3:r3,reserve,advancedReserve,finishT1:!complete&&!ahead&&first2.status==="complete"};
+ return {counts,core,early,standard,complete,fast,ahead,advanced,t2:r2,t3:r3,reserve,advancedReserve,finishT1:!complete&&!ahead&&first2.status==="complete"};
 }
 function ewT2Opportunity({t1,entries={},t2,t2Entries={},orientation,season,highIncome=false}={}){
  const a=ewAllocation({squads:[t1,t2],entries:{...t2Entries,...entries},orientation,season,highIncome});
@@ -832,5 +884,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.12",ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.13.13",ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
