@@ -46,5 +46,51 @@ function cleanBounds(raw,keys){
  if(k==="gearCeramic"&&valid(b.direct)&&valid(b.converted)&&b.direct.min+b.converted.min===b.min&&b.direct.max+b.converted.max===b.max){x.direct={min:b.direct.min,max:b.direct.max};x.converted={min:b.converted.min,max:b.converted.max};if(Array.isArray(b.materials)&&b.materials.length===4&&b.materials.every(valid))x.materials=b.materials.map(y=>({min:y.min,max:y.max,raw:String(y.raw??"").slice(0,40)}))}
  bounds[k]=x}return {bounds}
 }
-root.LWInventory={version:"1.14.5",parse,ceramics,locate,cleanBounds,materials};
+
+// Isolate individual white glyphs in the bottom-right quantity label.
+// Reference shapes were sampled from other inventory items, not the tested target counts.
+const glyphs=Object.entries({"0":[15,19,"7efeffe7e7e7e7e7effffe3c"],"1":[9,19,"0f7fffff1f1f1f1f1f1f1f1f"],"2":[14,19,"7cfeff0f0f3f7efce0ffffff"],"3":[14,19,"7cfeff0f3e3e3e3f07fffe7c"],"4":[16,18,"3c38387070e6eeffffff0e0e"],"5":[14,19,"fefefee0fefeff0f0ffefe7c"],"6":[16,19,"3efefee0fefeffe7e7fefe3c"],"7":[14,19,"ffffff0f0e1e1e1c3c3c3878"],"8":[16,19,"7cfeffe7fe7efeefe7fffe3c"],"9":[16,19,"7cfeffe7ffff7f770ffefe38"],"K":[15,18,"e7e6eeeefcfcfcfeeeeee6e6"],"M":[22,18,"e7efffffffffffdfdbdbdbdb"],",":[6,9,"ffffffffff7f7f1f1ffefef8"],".":[6,4,"fffffffffffffffffffefefe"]}).map(([ch,[w,h,hex]])=>({ch,w,h,bits:Array.from(hex,c=>parseInt(c,16).toString(2).padStart(4,"0")).join("")}));
+function glyphParts(p,w,h){
+ const mask=new Uint8Array(w*h),labels=new Int32Array(w*h),queue=new Int32Array(w*h),out=[];
+ for(let i=0;i<mask.length;i++){const j=i*4,min=Math.min(p[j],p[j+1],p[j+2]),max=Math.max(p[j],p[j+1],p[j+2]);mask[i]=min>175&&max-min<60?1:0}
+ let id=0;
+ for(let i=0;i<mask.length;i++){
+  if(!mask[i]||labels[i])continue;
+  id++;let head=0,tail=1;queue[0]=i;labels[i]=id;
+  let l=w,r=0,t=h,b=0;
+  while(head<tail){const k=queue[head++],x=k%w,y=Math.floor(k/w);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;const q=yy*w+xx;if(mask[q]&&!labels[q]){labels[q]=id;queue[tail++]=q}}
+  }
+  const ww=r-l+1,hh=b-t+1;if(tail<3||hh<2)continue;
+  let bits="";for(let j=0;j<12;j++)for(let k=0;k<8;k++){const x=l+Math.min(ww-1,Math.floor((k+.5)*ww/8)),y=t+Math.min(hh-1,Math.floor((j+.5)*hh/12));bits+=labels[y*w+x]===id?"1":"0"}
+  out.push({x:l,y:t,w:ww,h:hh,area:tail,bits});
+ }
+ return out;
+}
+function glyphMatch(p){
+ return glyphs.filter(g=>(".,".includes(g.ch))===(p.h<12)).map(g=>{
+  let d=0;for(let i=0;i<96;i++)if(g.bits[i]!==p.bits[i])d++;
+  return {ch:g.ch,score:d/96+Math.abs(p.w/p.h-g.w/g.h)*.20}
+ }).sort((a,b)=>a.score-b.score);
+}
+function readGlyphs(p,w,h){
+ const parts=glyphParts(p,w,h),anchors=parts.filter(p=>p.h>=14&&p.h<=23&&p.area>=65&&p.w>=7&&p.w<=26&&p.y>=3&&p.y+p.h<=h-2&&p.x+p.w>=w-13).sort((a,b)=>b.x+b.w-a.x-a.w||Math.abs(a.h-19)-Math.abs(b.h-19));
+ for(const anchor of anchors){
+  const base=anchor.y+anchor.h,top=anchor.y,H=anchor.h;
+  const good=parts.filter(p=>Math.abs(p.y-top)<=2&&Math.abs(p.y+p.h-base)<=2&&Math.abs(p.h-H)<=2&&p.area>=65&&p.w>=7&&p.w<=26||p.w<=8&&p.h>=3&&p.h<=11&&p.area>=14&&p.y>=base-6&&p.y<=base-2&&p.y+p.h>=base-1&&p.y+p.h<=base+6).sort((a,b)=>a.x-b.x);
+  const ix=good.indexOf(anchor),seq=[anchor];if(ix<0)continue;
+  for(let i=ix-1;i>=0;i--){const p=good[i],gap=seq[0].x-p.x-p.w;if(gap>6)break;if(gap<0)continue;seq.unshift(p)}
+  let raw="",worst=0,margin=1;
+  for(const p of seq){const m=glyphMatch(p);if(m.length<2){worst=1;break}raw+=m[0].ch;worst=Math.max(worst,m[0].score);margin=Math.min(margin,m[1].score-m[0].score)}
+  // Reject partial / malformed groups and ambiguous character shapes.
+  if(worst>.23||margin<.018||!parse(raw)||raw.length>11)continue;
+  // A comma on the game UI is a thousands separator, not a decimal suffix.
+  if(/[KMG]$/.test(raw)&&raw.includes(","))continue;
+  if(!/[KMG]$/.test(raw)&&raw.includes("."))continue;
+  return {raw,confidence:worst<=.17&&margin>=.04?96:82,worst,margin};
+ }
+ return null;
+}
+
+root.LWInventory={version:"1.14.6",parse,ceramics,locate,cleanBounds,materials,readGlyphs};
 })(globalThis);
