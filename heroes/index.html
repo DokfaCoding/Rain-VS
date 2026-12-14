@@ -49,11 +49,11 @@ nav button{flex:0 0 auto;white-space:nowrap;min-width:max-content}
 .next-upgrade-card .gear-plan-title{display:flex;align-items:center;gap:12px}.next-upgrade-card .gear-plan-title>div{min-width:0;display:flex;flex-direction:column;gap:3px}.next-upgrade-card .gear-plan-title .hero-portrait{flex:none;width:62px;height:62px}.next-gear-group{grid-column:1/-1}.next-gear-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.next-layout,.next-hybrid{padding:10px;border:1px solid var(--border,#39404d);border-radius:8px;margin:6px 0}.next-layout summary,.next-hybrid summary{cursor:pointer;font-weight:600}.dash-layout-row{display:flex;align-items:center;gap:6px;padding:4px 0}.dash-layout-row label{flex:1;display:flex;align-items:center;gap:8px}.dash-layout-row input{width:auto}.dash-layout-row button{min-width:38px;padding:6px}.next-gear-grid .gear-forecast-card{min-width:0}.next-gear-grid .next-upgrade-controls{margin-top:8px}
 .forecast-panel summary{cursor:pointer;line-height:1.45}.forecast-week{padding:7px 0}.forecast-week h3{margin:4px 0;font-size:14px}.forecast-line{border-bottom:1px solid var(--border,#39404d);padding:8px 0}.forecast-line summary{display:flex;align-items:center;gap:8px;font-size:13px;overflow-wrap:anywhere}.forecast-line summary:after{content:"＋";margin-left:auto;color:var(--muted,#aaa)}.forecast-line[open] summary:after{content:"−"}.forecast-line summary img{width:24px;height:24px;object-fit:contain}.forecast-cost{padding:6px 0 4px 30px;font-size:12px}.forecast-rate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}.forecast-panel details>summary{padding:5px 0}
 .inventory-import{scroll-margin-top:70px}.inv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:8px 0}.inv-row{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;display:flex;flex-direction:column;gap:4px}.inv-row-head{display:flex;align-items:center;justify-content:space-between;gap:6px}.inv-row-head label,.inv-check{display:flex;align-items:center;gap:6px}.inv-row-head input,.inv-check input{width:auto;flex:none}.inv-row>input{width:100%}.inv-previews{display:flex;gap:6px;overflow-x:auto;margin-top:6px}.inv-preview{padding:3px;flex:none;display:flex;flex-direction:column;align-items:center}.inv-preview img{max-width:160px;height:76px;object-fit:contain}.inventory-import details{margin:8px 0}.inventory-import summary{cursor:pointer}.inventory-import input[type=file]{max-width:100%}.inventory-import .resource-item{display:flex;flex-direction:column;gap:3px}
-</style></head><body><header><small>V1.14.5</small><h1>Last War Progress Tracker</h1><p data-i18n="Suivi de progression · Objectifs · Ressources">Suivi de progression · Objectifs · Ressources</p><div class="language-switch" id="languageSwitch"><button type="button" class="language-toggle" id="languageToggle" aria-expanded="false" aria-controls="languageMenu" aria-label="Langue / Language"><span id="activeFlag" class="language-flag" aria-hidden="true"></span><svg class="language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="language-menu" id="languageMenu" role="group" aria-label="Langue / Language" hidden></div></div></header><main><nav id="nav"><button data-tab="dashboard" class="active" data-i18n="Accueil">Accueil</button><button data-tab="heroes" data-i18n="Héros">Héros</button><button data-tab="gear" data-i18n="Équipements">Équipements</button><button data-tab="squads" data-i18n="Escouades">Escouades</button><button data-tab="plan" data-i18n="Simulateur">Simulateur</button><button data-tab="resources" data-i18n="Ressources">Ressources</button><button data-tab="rules" data-i18n="Paramètres">Paramètres</button></nav><div id="notice" role="status"></div><div id="ocrUploadNotice" role="status" hidden></div><div id="view"></div><input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="portraitFile" accept=".json,application/json" hidden><footer><p data-i18n="Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.">Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.</p><div class="creator-credit" data-i18n="Créé par Dokfa">Créé par Dokfa</div></footer></main>
+</style></head><body><header><small>V1.14.6</small><h1>Last War Progress Tracker</h1><p data-i18n="Suivi de progression · Objectifs · Ressources">Suivi de progression · Objectifs · Ressources</p><div class="language-switch" id="languageSwitch"><button type="button" class="language-toggle" id="languageToggle" aria-expanded="false" aria-controls="languageMenu" aria-label="Langue / Language"><span id="activeFlag" class="language-flag" aria-hidden="true"></span><svg class="language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="language-menu" id="languageMenu" role="group" aria-label="Langue / Language" hidden></div></div></header><main><nav id="nav"><button data-tab="dashboard" class="active" data-i18n="Accueil">Accueil</button><button data-tab="heroes" data-i18n="Héros">Héros</button><button data-tab="gear" data-i18n="Équipements">Équipements</button><button data-tab="squads" data-i18n="Escouades">Escouades</button><button data-tab="plan" data-i18n="Simulateur">Simulateur</button><button data-tab="resources" data-i18n="Ressources">Ressources</button><button data-tab="rules" data-i18n="Paramètres">Paramètres</button></nav><div id="notice" role="status"></div><div id="ocrUploadNotice" role="status" hidden></div><div id="view"></div><input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="portraitFile" accept=".json,application/json" hidden><footer><p data-i18n="Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.">Ta progression reste enregistrée dans ce navigateur. Pense à exporter une sauvegarde JSON. Seules les contributions volontaires à la reconnaissance des captures sont envoyées.</p><div class="creator-credit" data-i18n="Créé par Dokfa">Créé par Dokfa</div></footer></main>
 <script src="i18n.js?v=1.9.3"></script>
 <script src="portraits.js?v=1.7.9"></script>
 <script src="wall-scan.js?v=1.8.17"></script>
-<script src="strategy.js?v=1.14.3"></script><script src="inventory.js?v=1.14.5"></script>
+<script src="strategy.js?v=1.14.3"></script><script src="inventory.js?v=1.14.6"></script>
 <script>
 "use strict";
 const baseCosts=[[],[0,0,0],[200,180,160],[200,180,160],[400,360,320],[540,360,320],[600,540,480],[600,540,480],[800,720,640],[800,720,640],[1200,1080,960],[1600,1440,1280],[2400,2160,1920],[3200,2880,2560],[4000,3600,3200],[4800,4320,3840],[5600,5040,4480],[6400,5760,5120],[7200,6480,5760],[8000,7200,6400],[9200,8280,7360],[10400,9360,8320],[11600,10440,9280],[12800,11520,10240],[14000,12600,11200],[15200,13680,12160],[16400,14760,13120],[18000,16200,14400],[20000,18000,16000],[22000,19800,17600],[24000,21600,19200],...[26000,28000,30000,32000,34000,36000,38000,40000,42000,44000].map(x=>[x,null,null])];
@@ -1119,15 +1119,38 @@ async function invImage(file){
  }finally{URL.revokeObjectURL(url)}
 }
 async function invRead(c,hit){
- const crop=hit.stats?brCrop(c,338,hit.y+22,130,49,3):brCrop(c,hit.x+2,hit.y+100,130,34,4);
  const preview=hit.stats?brCrop(c,49,hit.y,444,100,1).toDataURL("image/jpeg",.82):brCrop(c,hit.x,hit.y,134,135,1).toDataURL("image/jpeg",.82);
- let text="",confidence=0;try{
- const worker=await brOCRWorker();await worker.setParameters({tessedit_char_whitelist:"0123456789.,KMGkmg",tessedit_pageseg_mode:7});
- const result=(await worker.recognize(brMask(crop,!hit.stats))).data;text=String(result.text||"").trim().toUpperCase();confidence=Number(result.confidence)||0;
- }catch(e){invMsg=tr("La lecture des chiffres a échoué ; corrige les quantités à la main.")}
- return {raw:text,confidence,preview,score:hit.score};
+ // Game font recognition works on native-scale pixels before resizing or masking.
+ const native=hit.stats?null:brCrop(c,hit.x+2,hit.y+92,132,46);
+ const glyph=native?invApi()?.readGlyphs(brPixels(native),native.width,native.height):null;
+ if(glyph&&glyph.confidence>=90)return {raw:glyph.raw,confidence:glyph.confidence,preview,score:hit.score,method:"glyph"};
+ // Trim blank margins before invoking Tesseract. Short, right-aligned counts
+ // were frequently discarded as noise by the previous full-width crop.
+ let text="",confidence=0;
+ try{
+  const worker=await brOCRWorker();
+  const crop=hit.stats?brCrop(c,338,hit.y+22,130,49,3):brCrop(c,hit.x+2,hit.y+96,130,40,4);
+  const mask=brMask(crop,!hit.stats),p=brPixels(mask),w=mask.width,h=mask.height;
+  let left=w,right=-1,top=h,bottom=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(p[i]<128){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}}
+  const trim=right>=left?brCanvas(right-left+33,bottom-top+33):mask;
+  if(trim!==mask){const ctx=trim.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,trim.width,trim.height);ctx.drawImage(mask,left,top,right-left+1,bottom-top+1,16,16,right-left+1,bottom-top+1)}
+  const inputs=[trim,crop];for(let i=0;i<inputs.length;i++){
+   await worker.setParameters({tessedit_char_whitelist:"0123456789.,KMGkmg",tessedit_pageseg_mode:i===0?7:13});
+   const result=(await worker.recognize(inputs[i])).data,raw=String(result.text||"").trim().toUpperCase(),conf=Number(result.confidence)||0;
+   if(invParse(raw)&&conf>=confidence){text=raw;confidence=conf}if(confidence>=85)break;
+  }
+ }catch(e){if(!glyph)invMsg=tr("La lecture des chiffres a échoué ; corrige les quantités à la main.")}
+ if(glyph){
+  const a=invParse(glyph.raw),b=invParse(text);
+  // A disagreement is shown for manual review rather than silently selecting it.
+  if(b&&confidence>=75&&(a.min!==b.min||a.max!==b.max))return {raw:glyph.raw,confidence:60,preview,score:hit.score,alternative:text,method:"glyph"};
+  return {raw:glyph.raw,confidence:glyph.confidence,preview,score:hit.score,method:"glyph"};
+ }
+ return {raw:text,confidence,preview,score:hit.score,method:"ocr"};
 }
 function invAdd(k,read){
+ if(read.alternative){const other={...read,raw:read.alternative,confidence:60,alternative:null};const first={...read,alternative:null};invAdd(k,first);invAdd(k,other);return}
  const parsed=invParse(read.raw),existing=invRows[k];
  if(!existing){invRows[k]={raw:parsed?read.raw:"",use:!!parsed&&read.confidence>=75,reads:[read],conflict:false};return}
  existing.reads.push(read);const p=invParse(existing.raw);
