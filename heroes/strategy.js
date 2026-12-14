@@ -562,7 +562,11 @@ function gearForecasts(squads,gear,prefs,stock,costFn,always=false){
    if(gates[i].prepared)continue;
    const bad=checkTeam(i);if(bad)return bad;
    if(!gates[i].level40){const m=pendingFor(teams[i],gear,prefs,opts(teams[i]),p=>p[0]==="l");if(m.status!=="next")return {...m,team:i};const a=action(i,m,m.phase,m.source,m.target,"level");return i>0&&!gates[0].prepared?locked(a,"earlierTeams"):row(a)}
-   if(i>0&&!gates.every(g=>g.level40))return {status:"locked",team:i,reason:"levels"};
+   if(i>0&&!gates.every(g=>g.level40)){
+    const n=gates.findIndex((g,k)=>k>i&&!g.level40);
+    if(n>=0&&gates[0].prepared&&gates.slice(1,n).every(g=>g.level40)){const issue=checkTeam(n);if(issue)return issue;const x=pendingFor(teams[n],gear,prefs,opts(teams[n]),p=>p[0]==="l");if(x.status!=="next")return {...x,team:n};return row(action(n,x,x.phase,x.source,x.target,"level"))}
+    return {status:"locked",team:i,reason:"levels"};
+   }
    const m=pendingFor(teams[i],gear,prefs,opts(teams[i]),p=>p[0]==="p");
    if(m.status!=="next")return {...m,team:i};
    const r=sequence(i,m.phase);if(!r)return {status:"unsupported",team:i,phase:m.phase};
@@ -629,6 +633,7 @@ function ewTankPlan(ids,entries={},context={}){
  const firstPairs=early?order.flatMap(id=>[10,...(first[id]===20?[20]:[])].map(n=>[id,n])):[10,20].flatMap(n=>order.filter(id=>first[id]>=n).map(id=>[id,n]));
  for(const [id,n] of firstPairs){const m=step(id,n);if(m)return {...m,...extra,tankReserveOptional:false}}
  for(const id of late){const m=step(id,30);if(m)return {...m,...extra,tankReserveOptional:!!future}}
+ for(const id of order.filter(id=>["lucius","adam"].includes(id))){const n=context.hybridGoals?.[id]||10,m=step(id,n);if(m)return {...m,...extra,tankReserveOptional:!!future}}
  if(future)return {status:"timeline",unavailable,...extra,tankReserveOptional:false};
  return {status:hybrid?"tankHybridReady":"complete",...extra,tankReserveOptional:false};
 }
@@ -694,6 +699,7 @@ function ewMissilePlan(ids,entries={},context={}){
   const m=step(id,30);if(m)return {...m,...extra,missileReserveOptional:!!future};
  }
  if(future)return {status:"timeline",unavailable,...extra};
+ if(actual==="murphy"){const m=step("murphy",context.hybridGoals?.murphy||10);if(m)return {...m,...extra}}
  if(wantLucius&&season>=5&&entries.lucius?.released===true){
   const m=step("lucius",30);
   if(m){
@@ -919,5 +925,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.14.2",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.14.3",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
