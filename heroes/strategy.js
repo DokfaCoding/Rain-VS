@@ -129,7 +129,9 @@ const sarahSkills=[[10,1,1],[10,10,1],[10,10,10],[20,10,10],[20,20,10],[20,20,15
 const frontIds=["kimberly","dva","swift"];
 function rosterKey(ids){return Array.isArray(ids)&&ids.length===5&&ids.every(id=>typeof id==="string"&&/^[a-z0-9_-]{1,80}$/.test(id))&&new Set(ids).size===5?[...ids].sort().join("|"):null}
 function normalizePreferences(raw,season){
- const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{},ewTank30:raw?.ewTank30==="offense"?"offense":"survival",ewTankDates:{},ewMissileLucius:{},ewHighIncome:raw?.ewHighIncome===true};
+ const out={mode:raw?.mode==="manual"?"manual":"guided",ewOrientation:["focus","balanced","multi"].includes(raw?.ewOrientation)?raw.ewOrientation:"focus",cards41:{},seasonPeriods:{},fronts:{},targets:{},priorityOrders:{},roleOrders:{},ewTank30:raw?.ewTank30==="offense"?"offense":"survival",ewTankDates:{},ewMissileLucius:{},ewHighIncome:raw?.ewHighIncome===true,ewHybridGoals:{},dashboard:{order:[],hidden:[],sink:raw?.dashboard?.sink!==false}};
+ const blocks=["skill","ew","gear","grade","aw"];for(const id of Array.isArray(raw?.dashboard?.order)?raw.dashboard.order:[])if(blocks.includes(id)&&!out.dashboard.order.includes(id))out.dashboard.order.push(id);for(const id of blocks)if(!out.dashboard.order.includes(id))out.dashboard.order.push(id);out.dashboard.hidden=blocks.filter(id=>Array.isArray(raw?.dashboard?.hidden)&&raw.dashboard.hidden.includes(id));
+ for(const [id,n] of Object.entries(raw?.ewHybridGoals||{}))if(Object.values(ewOrders).flat().includes(id)&&[10,20,30].includes(n))out.ewHybridGoals[id]=n;
  for(let n=0;n<3;n++)if(raw?.ewMissileLucius?.[n]===true)out.ewMissileLucius[n]=true;
  for(const id of ["kimberly","murphy","marshall","williams","stetmann","lucius","adam","tesla","swift","mcgregor","fiona"]){const date=raw?.ewTankDates?.[id];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out.ewTankDates[id]=date;}
  for(const key of ["ewSchuylerDate","ewLuciusDate","ewMorrisonDate"]){const date=raw?.[key];if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date)out[key]=date;}
@@ -503,10 +505,10 @@ function simulateGearProgress(squads,gear,prefs,stock,costFn,limit=3){
 
 
 // Three independent forecasts from the real state. They are NOT an additive spending plan.
-function gearForecasts(squads,gear,prefs,stock,costFn){
+function gearForecasts(squads,gear,prefs,stock,costFn,always=false){
  if(prefs?.mode==="manual"||typeof costFn!=="function")return {status:"hidden"};
  const teams=(squads||[]).slice(0,3).map(q=>q?.slots||[]),gates=teams.map(ids=>gate(gear,ids));
- if(!teams.some(ids=>ids.some(id=>slots.some(slot=>(progressValue(gear?.[id]?.[slot])??-1)>=50))))return {status:"hidden"};
+ if(!always&&!teams.some(ids=>ids.some(id=>slots.some(slot=>(progressValue(gear?.[id]?.[slot])??-1)>=50))))return {status:"hidden"};
  const all=teams.flat().filter(Boolean);if(new Set(all).size!==all.length)return {status:"conflict"};
  const opts=ids=>({front:selectedFront(prefs,ids)});
  const sequence=(i,phase)=>strategyOrder(teams[i],phase,prefs,opts(teams[i]));
@@ -559,7 +561,8 @@ function gearForecasts(squads,gear,prefs,stock,costFn){
   for(let i=0;i<teams.length;i++){
    if(gates[i].prepared)continue;
    const bad=checkTeam(i);if(bad)return bad;
-   if(!gates[i].level40||i>0&&!gates.every(g=>g.level40))return {status:"locked",team:i,reason:"levels"};
+   if(!gates[i].level40){const m=pendingFor(teams[i],gear,prefs,opts(teams[i]),p=>p[0]==="l");if(m.status!=="next")return {...m,team:i};const a=action(i,m,m.phase,m.source,m.target,"level");return i>0&&!gates[0].prepared?locked(a,"earlierTeams"):row(a)}
+   if(i>0&&!gates.every(g=>g.level40))return {status:"locked",team:i,reason:"levels"};
    const m=pendingFor(teams[i],gear,prefs,opts(teams[i]),p=>p[0]==="p");
    if(m.status!=="next")return {...m,team:i};
    const r=sequence(i,m.phase);if(!r)return {status:"unsupported",team:i,phase:m.phase};
@@ -731,6 +734,7 @@ function ewLocalMilestone(ids,entries={},context={}){
    if(reserveMorrison)return {status:"timeline",unavailable,earlyAir:true,reserveMorrison};
    if(entries.morrison?.released){
     const y=seq([["morrison",30],...(ref.hybrid?[]:[["carlie",30]])]);if(y)return y;
+    if(ref.hybrid){const z=step("murphy",context.hybridGoals?.murphy||10);if(z)return z}
     return {status:"complete",hybrid:ref.hybrid};
    }
   }
@@ -809,16 +813,34 @@ function ewAdvancedSecondary(t2,t3,entries={},context={}){
  return {team:null,wave:{status:"complete",target:30},phase:"complete"};
 }
 
-function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false,season,stock=null,reserve=null,advancedReserve=null,cost=null,tank30="survival"}={}){
+
+function ewPlanningSquads(squads,prefs,season){
+ const result=(squads||[]).slice(0,3).map(q=>[...(q?.slots||q||[])]);
+ const actual=result[0]||[],target=prefs?.targets?.[0],a=composition(actual),b=composition(target);
+ const use=season>=3&&a&&b&&a.f===b.f&&ewReference(target)&&rosterKey(target);
+ if(!use)return {squads:result,planned:false};
+ const outgoing=actual.filter(id=>!target.includes(id)),incoming=target.filter(id=>!actual.includes(id));
+ result[0]=[...target];
+ // Only a one-for-one exchange can be inferred. Other conflicts remain explicit.
+ if(incoming.length===1&&outgoing.length===1){
+  const found=[];for(let i=1;i<result.length;i++)for(let k=0;k<result[i].length;k++)if(result[i][k]===incoming[0])found.push([i,k]);
+  if(found.length===1&&!result.slice(1).flat().includes(outgoing[0]))result[found[0][0]][found[0][1]]=outgoing[0];
+ }
+ return {squads:result,planned:rosterKey(actual)!==rosterKey(target)};
+}
+
+function ewAllocation({squads=[],entries={},orientation="focus",highIncome=false,season,stock=null,reserve=null,advancedReserve=null,cost=null,tank30="survival",hybridGoals={}}={}){
  const ids=n=>Array.isArray(squads[n])?squads[n]:squads[n]?.slots||[];
  const t1=ids(0),t2=ids(1),t3=ids(2),counts=ewSquadCounts(t1,entries);
  const first2=ewFirstWave(t2,entries),first3=ewFirstWave(t3,entries);
- const complete=counts.valid&&counts.n30===5,core=ewCoreStatus(t1,entries);
+ const profile=composition(t1),native=ewOrders[profile?.f]||[],imported=id=>!!profile&&!native.includes(id)&&Object.values(ewOrders).some(ids=>ids.includes(id)),goal=id=>imported(id)?(hybridGoals[id]||10):30;
+ const reached=(id,n)=>entries[id]?.released===true&&Number.isInteger(entries[id]?.level)&&entries[id].level>=n;
+ const complete=counts.valid&&t1.every(id=>reached(id,goal(id))),core=ewCoreStatus(t1,entries),baseReady=counts.valid&&t1.every(id=>reached(id,Math.min(20,goal(id))));
  const validNum=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
- const early=counts.valid&&counts.n20===5&&counts.n30>=2,standard=counts.valid&&counts.n20===5&&counts.n30>=3;
+ const early=baseReady&&counts.n30>=2,standard=baseReady&&counts.n30>=3;
  const fast=highIncome===true&&orientation!=="focus"&&Number.isInteger(season)&&season>=1&&counts.valid&&!counts.unknown&&counts.n10>0&&counts.n10+counts.unreleased===5;
  // Advanced parallel EW20 only while every released T1 weapon is maxed, or after full T1.
- const ahead=fast&&counts.n30>0&&counts.n30+counts.unreleased===5;
+ const ahead=fast&&counts.n30>0&&t1.every(id=>entries[id]?.released===false||reached(id,goal(id)));
  // Two key EW30s unlock the early option. A third is strongly preferred for Tank/Air.
  // For Missile, Adam remains third in the reference order, not a hard requirement.
  const coreReady=core.missing.length===0;
@@ -885,5 +907,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.13.14",ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.14.1",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
