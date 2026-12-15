@@ -524,29 +524,51 @@ function armamentBaseReach(from,stock,limit=401){
 }
 // LW Spy, config-derived per-piece totals and separate breakthroughs.
 // These aggregates are not used to invent individual percent costs.
-const armamentTierTotals=Object.freeze([
- armamentBaseTotals,
- [[2970000,2040,3200000],[2970000,2040,3200000],[2970000,2040,3200000],[2970000,2040,3200000],[140000,225,3200000]],
- [[2450000,2250,3600000],[2450000,2250,3600000],[2940000,2250,3600000],[2940000,2250,3600000],[160000,250,3600000]],
- [[2940000,2500,4000000],[2940000,2500,4000000],[2940000,2500,4000000],[2940000,2500,4000000],[180000,275,4000000]],
- [[3528000,3000,4800000],[3528000,3000,4800000],[3528000,3000,4800000],[3528000,3000,4800000],[200000,300,4800000]]
-].map((rows,i)=>i===0?rows:Object.freeze(rows.map(([armMaterial,armCore,oil])=>Object.freeze({armMaterial,armCore,oil})))));
-function armamentTierRemaining(tier,piece,percent){
- const rows=armamentTierTotals[tier];
- if(!Number.isInteger(tier)||!rows||!Number.isInteger(piece)||piece<0||piece>4||!Number.isInteger(percent)||percent<0||percent>100||(tier>=2&&percent%2)||(piece===4&&percent!==0&&percent!==100))return null;
- if(tier===0)return {cost:armamentBaseRange(armamentBaseIndex(piece,percent),401),exact:true};
- const start=piece+(percent>0?1:0),cost={armMaterial:0,armCore:0,oil:0};
- for(const row of rows.slice(start))for(const k of Object.keys(cost))cost[k]+=row[k];
- return {cost,exact:percent===0||percent===100};
+// Post-unlock model: screenshot rows from T11 Unlock Calculator (2026-12-16),
+// and the player's rule: paired 2% rows contain TWO 1% actions, cores on the even destination.
+// Aggregate LW Spy data differs for star 2 Body Armor (2.45M vs screenshot 2.94M)
+// and star 3 Helmet/Weapon oil (4M vs screenshot 3.6M); use screenshot values there.
+// Unshown ordinary rows and closing steps are reconstructed from the patterns/totals,
+// not independently verified game rows. Keep this provenance visible in the UI.
+const armamentStarPatterns=Object.freeze([
+ null,
+ {materials:[30000,30000,30000,30000],cores:40,oil:[3200000,3200000,3200000,3200000],unlock:[140000,225,3200000]},
+ {materials:[25000,30000,30000,30000],cores:45,oil:[3600000,3600000,3600000,3600000],unlock:[160000,250,3600000]},
+ {materials:[30000,30000,30000,30000],cores:50,oil:[3600000,4000000,4000000,3600000],unlock:[180000,275,4000000]},
+ {materials:[36000,36000,36000,36000],cores:60,oil:[4800000,4800000,4800000,4800000],unlock:[200000,300,4800000]}
+]);
+const armamentTierSteps=Object.freeze([armamentBaseSteps,...armamentStarPatterns.slice(1).map((r,i)=>{
+ const tier=i+1;
+ return Object.freeze(Array.from({length:401},(_,j)=>{
+  if(j===400)return Object.freeze({tier,piece:4,from:0,to:100,armMaterial:r.unlock[0],armCore:r.unlock[1],oil:r.unlock[2]});
+  const piece=Math.floor(j/100),to=j%100+1,from=to-1;
+  // Tier 1: 99 ordinary material steps; odd destinations require cores, plus closing step.
+  // Tier 2+: 49 ordinary pairs; the last grouped row contains cores and oil only.
+  const armMaterial=to>=(tier===1?100:99)?0:r.materials[piece];
+  const armCore=(tier===1?(to%2===1||to===100):to%2===0)?r.cores:0;
+  return Object.freeze({tier,piece,from,to,armMaterial,armCore,oil:to===100?r.oil[piece]:0});
+ }));
+})]);
+function armamentTierRange(tier,from,to){
+ const rows=armamentTierSteps[tier];
+ if(!Number.isInteger(tier)||!rows||!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>401)return null;
+ const sum={armMaterial:0,armCore:0,oil:0};
+ for(let i=from;i<to;i++)for(const k of Object.keys(sum))sum[k]+=rows[i][k];
+ return sum;
 }
-// Individual post-unlock steps verified against actual in-game screenshots.
-// Missing entries are unknown, not zero; never extrapolate from aggregate costs.
-const armamentVerifiedStarSteps=Object.freeze({
- "1:1:50":Object.freeze({tier:1,piece:1,from:50,to:51,armMaterial:30000,armCore:40,oil:0})
-});
+const armamentTierTotals=Object.freeze(armamentTierSteps.map((_,tier)=>Object.freeze(Array.from({length:5},(_,piece)=>Object.freeze(armamentTierRange(tier,piece*100,piece===4?401:(piece+1)*100))))));
+function armamentTierRemaining(tier,piece,percent){
+ const idx=armamentBaseIndex(piece,percent),cost=idx===null?null:armamentTierRange(tier,idx,401);
+ return cost?{cost,exact:tier===0}:null;
+}
+function armamentTierReach(tier,from,stock,limit=401){
+ if(!armamentTierRange(tier,from,limit)||!stock||!["armMaterial","armCore","oil"].every(k=>Number.isSafeInteger(stock[k])&&stock[k]>=0))return null;
+ const left=Object.fromEntries(["armMaterial","armCore","oil"].map(k=>[k,stock[k]]));let end=from;
+ while(end<limit){const step=armamentTierSteps[tier][end];if(Object.keys(left).some(k=>left[k]<step[k]))break;for(const k of Object.keys(left))left[k]-=step[k];end++}
+ return {end,spent:armamentTierRange(tier,from,end),remaining:left,next:end<401?armamentTierSteps[tier][end]:null};
+}
 function armamentVerifiedNext(tier,piece,percent){
- if(!armamentTierRemaining(tier,piece,percent))return null;
- return armamentVerifiedStarSteps[tier+":"+piece+":"+percent]??null;
+ return tier===1&&piece===1&&percent===50?armamentTierSteps[1][150]:null;
 }
 function armamentBreakthrough(tier,piece,percent){
  if(!armamentTierRemaining(tier,piece,percent))return null;
@@ -654,5 +676,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierRemaining,armamentBreakthrough,armamentVerifiedNext,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierSteps,armamentTierRange,armamentTierReach,armamentTierRemaining,armamentBreakthrough,armamentVerifiedNext,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
