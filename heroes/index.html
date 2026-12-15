@@ -1608,7 +1608,7 @@ function spendNeedsReview(e){return Object.values(e.actual||{}).some(n=>n===null
 function spendTimingLabel(e){
  const t=x=>esc(tr(x));if(e.timing?.at)return '<small>'+t("Date réelle de la dépense")+' : '+esc(stockSnapshotDate(e.timing.at))+'</small>';
  if(e.timing?.after&&e.timing?.through)return '<small>'+t("Période réelle de la dépense")+' : '+esc(stockSnapshotDate(e.timing.after))+' → '+esc(stockSnapshotDate(e.timing.through))+'</small>';
- return e.source==="report"||e.mode==="updated"?'<small class="warn">'+t("Date ou période de dépense à préciser")+'</small>':"";
+ return (e.source==="report"||e.mode==="updated")&&Object.values(e.actual||{}).some(n=>n!==0)?'<small class="warn">'+t("Date ou période de dépense à préciser")+'</small>':"";
 }
 function spendJournal(){
  const t=x=>esc(tr(x)),list=state.resources.spending||[],stale=resourceKeys.filter(k=>state.resources.staleStocks?.[k]),unclear=list.filter(spendNeedsReview).length;
@@ -1632,7 +1632,7 @@ function openSpendRevision(index){
  // Keep selected snapshot precision rather than rounding milliseconds to a local input.
  const exactInputs={};
  const readDate=field=>{const el=q("[data-revision-"+field+"]");if(exactInputs[field]?.display===el.value)return exactInputs[field].at;const date=new Date(el.value);return Number.isFinite(date.getTime())?date.toISOString():null};
- for(const [field,at] of Object.entries({at:entry.timing?.at||entry.at,after:entry.timing?.after,through:entry.timing?.through||entry.at}))if(at)exactInputs[field]={display:localSpendDate(at),at};
+ for(const [field,at] of Object.entries({at:entry.timing?.at||entry.at,after:entry.timing?.after,through:entry.timing?.through||entry.at}))if(at)exactInputs[field]={display:q("[data-revision-"+field+"]").value,at};
  function read(){
   const raw=sel.value==="exact"?{at:readDate("at")}:sel.value==="range"?{after:readDate("after"),through:readDate("through")}:null;
   const heroUsed=known?.checked?(number.value===""?NaN:Number(number.value)):undefined;
