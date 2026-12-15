@@ -161,5 +161,45 @@ function observedIncome(snapshots,spending,k){
  }
  return out;
 }
-root.LWInventory={version:"1.14.16",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending};
+// One unopened chest grants exactly ONE of its configured rewards.
+const chestLimit=1e12;
+function cleanChests(raw,keys){
+ const list=[],seen=new Set(),allowed=new Set(keys.filter(k=>k!=="gearGold"));
+ for(const x of Array.isArray(raw)?raw:[]){
+  if(!x||typeof x.id!=="string"||!/^[-a-zA-Z0-9_]{1,80}$/.test(x.id)||seen.has(x.id)||typeof x.name!=="string"||!x.name.trim()||!Number.isSafeInteger(x.count)||x.count<0||x.count>chestLimit)continue;
+  const options={};for(const [k,n] of Object.entries(x.options||{}))if(allowed.has(k)&&Number.isSafeInteger(n)&&n>0&&n<=chestLimit&&n*Math.max(1,x.count)<=chestLimit)options[k]=n;
+  // Reject malformed definitions, not just individual rewards (which would alter flexibility).
+  if(!Object.keys(options).length||Object.keys(options).length!==Object.keys(x.options||{}).length)continue;
+  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options});
+  if(list.length>=100)break;
+ }
+ return list;
+}
+function chestPotential(chests,k){return (chests||[]).reduce((sum,c)=>sum+c.count*(c.options[k]||0),0)}
+// Greedy conservative proposal: use narrow chests first, and within a group
+// cover the resource with the least alternative supply first. No stock mutation.
+function planChests(chests,needs){
+ const missing=Object.fromEntries(Object.entries(needs||{}).filter(([k,n])=>k!=="gearGold"&&Number.isSafeInteger(n)&&n>0)),initial={...missing},used=[],gains={};
+ const pool=(chests||[]).map(c=>({...c,options:{...c.options}})).filter(c=>c.count>0);
+ const ordered=[...pool].sort((a,b)=>Object.keys(a.options).length-Object.keys(b.options).length||a.id.localeCompare(b.id));
+ for(const c of ordered){
+  while(c.count>0){
+   const choices=Object.keys(c.options).filter(k=>missing[k]>0);
+   if(!choices.length)break;
+   const supply=k=>pool.reduce((sum,z)=>sum+(z.id===c.id?0:z.count*(z.options[k]||0)),0);
+   choices.sort((a,b)=>supply(a)/missing[a]-supply(b)/missing[b]||c.options[b]/missing[b]-c.options[a]/missing[a]||a.localeCompare(b));
+   const k=choices[0],n=Math.min(c.count,Math.ceil(missing[k]/c.options[k])),amount=n*c.options[k];
+   c.count-=n;missing[k]=Math.max(0,missing[k]-amount);gains[k]=(gains[k]||0)+amount;
+   used.push({id:c.id,name:c.name,key:k,count:n,amount});
+  }
+ }
+ return {used,gains,missing:Object.fromEntries(Object.entries(missing).filter(([,n])=>n>0)),complete:Object.values(missing).every(n=>n===0),requested:initial};
+}
+function openChests(chests,id,key,count){
+ if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
+ const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
+ if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
+ return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
+}
+root.LWInventory={version:"1.14.17",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending,cleanChests,chestPotential,planChests,openChests};
 })(globalThis);
