@@ -324,8 +324,8 @@ function applyTargetPlan(squads,index,target){
  const unmatched=added.filter(id=>!pairs.has(id));if(unmatched.length===1&&remaining.size===1)bind(unmatched[0],[...remaining][0]);
  // Prior to V1.14.15 an actual hybrid could have left a duplicate in its donor.
  // Repair the recognized reciprocal case even when the target is already applied.
- const repair=index===0&&ids.every((id,i)=>id===current[i])?repairHybridRoster(squads):null;
- if(repair)return {...repair,conflicts};
+ const repair=index===0&&rosterKey(ids)===rosterKey(current)?repairHybridRoster(squads):null;
+ if(repair){repair.squads[index].slots=[...ids];return {...repair,conflicts}}
  next[index].slots=[...ids];
  for(const d of donors){const incoming=pairs.get(d.id)??null;next[d.team].slots[d.slot]=incoming;moves.push({team:d.team,slot:d.slot,incoming,outgoing:d.id})}
  return {squads:next,conflicts,moves};
