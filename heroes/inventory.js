@@ -394,7 +394,17 @@ vsDef("overlordShard","Fragments de promotion Suzerain","Overlord promotion shar
 vsDef("diamond","Diamants des packs achetés","Diamonds from purchased packs",30);
 const vsSequence=(p,n)=>Array.from({length:n},(_,i)=>p+(i+1));
 const vsDays={1:["radar","stamina","droneParts","droneData","food","iron","coin","xp","chip","UR","SSR","SR"],2:["truck","secret","survivor","buildSpeed","building","armCore","armMaterial"],3:["radar","valor","researchSpeed","tech",...vsSequence("component",7)],4:["UR","SSR","SR","medals","ew","aw","xp","recruit"],5:["radar","buildSpeed","building","researchSpeed","tech","trainSpeed",...vsSequence("train",11),"overlordShard","overlordGuide","overlordCert","overlordBond","overlordSkill"],6:["truck","secret","buildSpeed","researchSpeed","trainSpeed","healSpeed",...vsSequence("rival",11),...vsSequence("kill",11),...vsSequence("loss",11)]};
-function vsDailyRows(day,season,includeLocked=false){return (vsDays[day]?[...vsDays[day],"diamond"]:[]).map(k=>({...vsDefs[k],locked:(vsDefs[k].season!==null&&(!Number.isInteger(season)||season<vsDefs[k].season))||(day===1&&["UR","SSR","SR"].includes(k)&&(!Number.isInteger(season)||season<3))})).filter(r=>includeLocked||!r.locked)}
+// Only actions with an independently countable quantity can be used to
+// complete a score. All milestone-linked spending remains manual until
+// the relevant account progress and exact costs are modelled.
+function vsCompletionKind(k){
+ if(["buildSpeed","researchSpeed","trainSpeed","healSpeed"].includes(k))return "speed";
+ if(["radar","truck","secret","survivor","recruit"].includes(k)||/^component[1-7]$/.test(k))return "count";
+ return null;
+}
+function vsDailyRows(day,season,includeLocked=false,offseason4=false){
+ return (vsDays[day]?[...vsDays[day],"diamond"]:[]).map(k=>({...vsDefs[k],completion:vsCompletionKind(k),locked:(vsDefs[k].season!==null&&(!Number.isInteger(season)||season<vsDefs[k].season))||(season===4&&!offseason4&&/^(armCore|armMaterial|(?:train|rival|kill|loss)11)$/.test(k))||(day===1&&["UR","SSR","SR"].includes(k)&&(!Number.isInteger(season)||season<3))})).filter(r=>includeLocked||!r.locked)
+}
 function vsDailyRate(row,settings,overrides={}){
  const p=cleanVS(settings),v=overrides[row.k]??p.dailyPoints[row.k];if(row.k==="diamond")return 30;
  if(Object.hasOwn(vsBase,row.k))return vsRates(p)[row.k]??null;
@@ -404,9 +414,9 @@ function vsDailyRate(row,settings,overrides={}){
  const extra=p.profile==="base"?0:row.category?0.5:0;
  return row.base*(general+extra);
 }
-function vsDailyCalculate(day,season,counts,settings,overrides={},already=0){
+function vsDailyCalculate(day,season,counts,settings,overrides={},already=0,offseason4=false){
  if(!Number.isSafeInteger(already)||already<0)return null;
- const p=cleanVS(settings),rows=vsDailyRows(day,season),results=[];let total=0,partial=false;
+ const p=cleanVS(settings),rows=vsDailyRows(day,season,false,offseason4),results=[];let total=0,partial=false;
  for(const row of rows){const n=counts?.[row.k]??0;if(!Number.isSafeInteger(n)||n<0||n>1e12)return null;const rate=vsDailyRate(row,p,overrides),blocks=Math.floor(n/row.unit);
  const score=rate===null?null:Math.floor(blocks*rate);if(score!==null&&(!Number.isSafeInteger(score)||!Number.isSafeInteger(total+score)))return null;
  if(n&&score===null)partial=true;total+=score??0;results.push({...row,n,rate,score});}
@@ -414,7 +424,7 @@ function vsDailyCalculate(day,season,counts,settings,overrides={},already=0){
  return {rows:results,total,combined:total+already,remaining:Math.max(0,p.goal-total-already),surplus:Math.max(0,total+already-p.goal),partial};
 }
 function vsFinishQuantity(row,remaining){
- if(!row||!Number.isFinite(row.rate)||row.rate<=0||!Number.isSafeInteger(remaining)||remaining<=0)return null;
+ if(!row||!vsCompletionKind(row.k)||!Number.isFinite(row.rate)||row.rate<=0||!Number.isSafeInteger(remaining)||remaining<=0)return null;
  const n=row.n??0,oldBlocks=Math.floor(n/row.unit),oldScore=Math.floor(oldBlocks*row.rate),target=oldScore+remaining;
  let blocks=Math.max(oldBlocks,Math.ceil(target/row.rate));if(!Number.isSafeInteger(blocks))return null;
  if(Math.floor(blocks*row.rate)<target)blocks++;
@@ -428,7 +438,7 @@ function vsFinishQuantity(row,remaining){
 function vsExactPairs(rows,remaining,limit=3){
  if(!Number.isSafeInteger(remaining)||remaining<=0)return [];
  const target=BigInt(remaining),out=[];
- const eligible=rows.filter(r=>r.k!=="diamond"&&Number.isSafeInteger(r.rate)&&r.rate>0&&Number.isSafeInteger(r.unit)&&r.unit>0);
+ const eligible=rows.filter(r=>vsCompletionKind(r.k)&&Number.isSafeInteger(r.rate)&&r.rate>0&&Number.isSafeInteger(r.unit)&&r.unit>0).sort((a,b)=>Number(vsCompletionKind(b.k)==="speed")-Number(vsCompletionKind(a.k)==="speed"));
  const egcd=(a,b)=>{let x=1n,y=0n,u=0n,v=1n;while(b){const q=a/b;[a,b]=[b,a%b];[x,u]=[u,x-q*u];[y,v]=[v,y-q*v]}return [a,x,y]};
  for(let i=0;i<eligible.length;i++)for(let j=i+1;j<eligible.length;j++){
   const a=eligible[i],b=eligible[j],A=BigInt(a.rate),B=BigInt(b.rate),[g,x]=egcd(A,B);
@@ -447,5 +457,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.27",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.28",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
