@@ -170,10 +170,30 @@ function cleanChests(raw,keys){
   const options={};for(const [k,n] of Object.entries(x.options||{}))if(allowed.has(k)&&Number.isSafeInteger(n)&&n>0&&n<=chestLimit&&n*Math.max(1,x.count)<=chestLimit)options[k]=n;
   // Reject malformed definitions, not just individual rewards (which would alter flexibility).
   if(!Object.keys(options).length||Object.keys(options).length!==Object.keys(x.options||{}).length)continue;
-  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options});
+  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options,...(["specificEW","mixedSpecific","universalDual","universalTriple"].includes(x.family)?{family:x.family,...(Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=5?{tier:x.tier}:{})}:{})});
   if(list.length>=100)break;
  }
  return list;
+}
+function chestFamilies(schedule){
+ const ids=Object.keys(schedule).sort((a,b)=>schedule[a][0]-schedule[b][0]||schedule[a][1]-schedule[b][1]);
+ return {ids,tiers:[1,2,3,4,5].map(t=>ids.filter(id=>schedule[id][0]<=t))};
+}
+function chestTemplate(family,tier,schedule,amounts){
+ const {ids,tiers}=chestFamilies(schedule),group=tiers[tier-1],out={};
+ if(family==="universalDual"||family==="universalTriple"){for(const k of family==="universalDual"?["UR","ew"]:["UR","ew","aw"])out[k]=amounts[k];return out}
+ if(!group||!["specificEW","mixedSpecific"].includes(family))return null;
+ for(const id of group)out["ew:"+id]=amounts.specificEW;
+ if(family==="mixedSpecific")for(const id of ids)out["hero:"+id]=amounts.specificHero;
+ return out;
+}
+// Universal shard choices follow scarcity, even when a lower-tier resource
+// is currently missing. Specific hero/weapon choices must never become universal.
+function chestPreferredKeys(c){
+ const keys=Object.keys(c.options),has=k=>keys.includes(k);
+ if(has("UR")&&has("ew")&&keys.every(k=>["UR","ew","aw"].includes(k)))return [has("aw")?"aw":"ew"];
+ if(keys.some(k=>k.startsWith("ew:"))&&keys.some(k=>k.startsWith("hero:")))return keys.filter(k=>k.startsWith("ew:"));
+ return keys;
 }
 function chestPotential(chests,k){return (chests||[]).reduce((sum,c)=>sum+c.count*(c.options[k]||0),0)}
 // Greedy conservative proposal: use narrow chests first, and within a group
@@ -184,9 +204,9 @@ function planChests(chests,needs){
  const ordered=[...pool].sort((a,b)=>Object.keys(a.options).length-Object.keys(b.options).length||a.id.localeCompare(b.id));
  for(const c of ordered){
   while(c.count>0){
-   const choices=Object.keys(c.options).filter(k=>missing[k]>0);
+   const choices=chestPreferredKeys(c).filter(k=>missing[k]>0);
    if(!choices.length)break;
-   const supply=k=>pool.reduce((sum,z)=>sum+(z.id===c.id?0:z.count*(z.options[k]||0)),0);
+   const supply=k=>pool.reduce((sum,z)=>sum+(z.id===c.id||!chestPreferredKeys(z).includes(k)?0:z.count*(z.options[k]||0)),0);
    choices.sort((a,b)=>supply(a)/missing[a]-supply(b)/missing[b]||c.options[b]/missing[b]-c.options[a]/missing[a]||a.localeCompare(b));
    const k=choices[0],n=Math.min(c.count,Math.ceil(missing[k]/c.options[k])),amount=n*c.options[k];
    c.count-=n;missing[k]=Math.max(0,missing[k]-amount);gains[k]=(gains[k]||0)+amount;
@@ -195,11 +215,21 @@ function planChests(chests,needs){
  }
  return {used,gains,missing:Object.fromEntries(Object.entries(missing).filter(([,n])=>n>0)),complete:Object.values(missing).every(n=>n===0),requested:initial};
 }
+function planEWChests(chests,id,upgrade,unlock,stock,reserve){
+ if(![upgrade,unlock,stock,reserve].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+ const key="ew:"+id,first=planChests(chests,{[key]:upgrade+unlock}),specific=first.gains[key]||0;
+ const unlockMissing=Math.max(0,unlock-specific),applied=Math.min(upgrade,Math.max(0,specific-unlock));
+ const counts={};for(const u of first.used)counts[u.id]=(counts[u.id]||0)+u.count;
+ const rest=chests.map(c=>({...c,count:c.count-(counts[c.id]||0)}));
+ const second=planChests(rest,{ew:Math.max(0,upgrade-applied+reserve-stock)});
+ const missing={...second.missing};if(unlockMissing)missing[key]=unlockMissing;
+ return {used:[...first.used,...second.used],missing,complete:!Object.keys(missing).length};
+}
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
  const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.17",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending,cleanChests,chestPotential,planChests,openChests};
+root.LWInventory={version:"1.14.18",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planEWChests,openChests};
 })(globalThis);
