@@ -324,7 +324,8 @@ function cleanVS(raw){
  const profile=["base","first","max","custom"].includes(raw?.profile)?raw.profile:"base",points={};
  for(const k of Object.keys(vsBase)){const n=raw?.points?.[k];if(Number.isSafeInteger(n)&&n>=0&&n<=1e9)points[k]=n}
  const monday=typeof raw?.monday==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(raw.monday)&&vsWeekday(raw.monday)===1?raw.monday:null;
- return {enabled:raw?.enabled===true,profile,points,monday,goal:Number.isSafeInteger(raw?.goal)&&raw.goal>=0&&raw.goal<=1e12?raw.goal:7200000};
+ const dailyPoints={};for(const [k,n] of Object.entries(raw?.dailyPoints||{}))if(/^[A-Za-z0-9]{1,30}$/.test(k)&&typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=1e9)dailyPoints[k]=n;
+ return {enabled:raw?.enabled===true,profile,points,dailyPoints,monday,goal:Number.isSafeInteger(raw?.goal)&&raw.goal>=0&&raw.goal<=1e12?raw.goal:7200000};
 }
 function vsActionKeys(action){
  if(!action||!["grade","skill","ew","aw","xp"].includes(action.kind))return [];
@@ -395,9 +396,9 @@ const vsSequence=(p,n)=>Array.from({length:n},(_,i)=>p+(i+1));
 const vsDays={1:["radar","stamina","droneParts","droneData","food","iron","coin","xp","chip","UR","SSR","SR"],2:["truck","secret","survivor","buildSpeed","building","armCore","armMaterial"],3:["radar","valor","researchSpeed","tech",...vsSequence("component",7)],4:["UR","SSR","SR","medals","ew","aw","xp","recruit"],5:["radar","buildSpeed","building","researchSpeed","tech","trainSpeed",...vsSequence("train",11),"overlordShard","overlordGuide","overlordCert","overlordBond","overlordSkill"],6:["truck","secret","buildSpeed","researchSpeed","trainSpeed","healSpeed",...vsSequence("rival",11),...vsSequence("kill",11),...vsSequence("loss",11)]};
 function vsDailyRows(day,season,includeLocked=false){return (vsDays[day]?[...vsDays[day],"diamond"]:[]).map(k=>({...vsDefs[k],locked:(vsDefs[k].season!==null&&(!Number.isInteger(season)||season<vsDefs[k].season))||(day===1&&["UR","SSR","SR"].includes(k)&&(!Number.isInteger(season)||season<3))})).filter(r=>includeLocked||!r.locked)}
 function vsDailyRate(row,settings,overrides={}){
- const p=cleanVS(settings),v=overrides[row.k];if(Number.isFinite(v)&&v>=0)return v;
- if(row.k==="diamond")return 30;
+ const p=cleanVS(settings),v=overrides[row.k]??p.dailyPoints[row.k];if(row.k==="diamond")return 30;
  if(Object.hasOwn(vsBase,row.k))return vsRates(p)[row.k]??null;
+ if(Number.isFinite(v)&&v>=0)return v;
  if(p.profile==="custom")return null;
  const general=p.profile==="base"?1:p.profile==="first"?2:2.5;
  const extra=p.profile==="base"?0:row.category?0.5:0;
