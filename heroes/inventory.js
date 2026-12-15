@@ -315,15 +315,16 @@ function forecastFunding(action,stock,chests,specific={},allowChests=true,conver
 }
 // VS dates are server calendar dates (reset at 00:00 UTC-2).
 const vsBase={UR:10000,SSR:3500,SR:1000,medals:10,ew:10000,aw:10000};
+const vsFirst=Object.fromEntries(Object.entries(vsBase).map(([k,n])=>[k,n*2]));
 const vsMax={UR:25000,SSR:8750,SR:2500,medals:25,ew:25000,aw:25000};
 function vsServerDay(now=new Date()){return new Date(now.getTime()-7200000).toISOString().slice(0,10)}
 function vsDayAdd(day,n){return new Date(Date.parse(day+"T00:00:00Z")+n*86400000).toISOString().slice(0,10)}
 function vsWeekday(day){return new Date(day+"T00:00:00Z").getUTCDay()}
 function cleanVS(raw){
- const profile=["base","max","custom"].includes(raw?.profile)?raw.profile:"base",points={};
+ const profile=["base","first","max","custom"].includes(raw?.profile)?raw.profile:"base",points={};
  for(const k of Object.keys(vsBase)){const n=raw?.points?.[k];if(Number.isSafeInteger(n)&&n>=0&&n<=1e9)points[k]=n}
  const monday=typeof raw?.monday==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(raw.monday)&&vsWeekday(raw.monday)===1?raw.monday:null;
- return {enabled:raw?.enabled!==false,profile,points,monday};
+ return {enabled:raw?.enabled===true,profile,points,monday,goal:Number.isSafeInteger(raw?.goal)&&raw.goal>=0&&raw.goal<=1e12?raw.goal:7200000};
 }
 function vsActionKeys(action){
  if(!action||!["grade","skill","ew","aw","xp"].includes(action.kind))return [];
@@ -344,13 +345,30 @@ function vsRecommendedDay(action,day,season,hq,settings){
  for(let n=0;n<7;n++){const d=vsDayAdd(day,n);if((vsWeekday(d)===4||d===p.monday)&&vsEligible(action,d,season,hq))return d}
  return day;
 }
+function vsRates(settings){const p=cleanVS(settings),base=p.profile==="base"?vsBase:p.profile==="first"?vsFirst:p.profile==="max"?vsMax:{};return {...base,...p.points}}
 function vsScore(action,day,season,hq,settings){
  if(!vsEligible(action,day,season,hq))return null;
- const p=cleanVS(settings),base=p.profile==="base"?vsBase:p.profile==="max"?vsMax:{},points={...base,...p.points};
+ const points=vsRates(settings);
  let total=0;for(const k of vsActionKeys(action)){
   if(!Object.hasOwn(points,k))return null;
   const n=(action.cost?.[k]||0)+(k===action.kind?(action.specific||0):0);total+=n*points[k];
  }return Number.isSafeInteger(total)?total:null;
+}
+// Standalone calculator: only the six resource types actually tracked/scored.
+// Quantities are hypothetical and never mutate the inventory.
+function vsCalculator(counts,settings,day,season,hq,already=0){
+ const rates=vsRates(settings),p=cleanVS(settings),rows={},unknown=[],excluded=[];let total=0;
+ if(!Number.isSafeInteger(already)||already<0)return null;
+ for(const k of Object.keys(vsBase)){
+  const n=counts?.[k]??0;if(!Number.isSafeInteger(n)||n<0||n>1e12)return null;
+  const kind=k==="medals"?"skill":k==="ew"||k==="aw"?k:"grade",a={kind,cost:{[k]:1}};
+  if(!vsEligible(a,day,season,hq)){if(n)excluded.push(k);rows[k]={eligible:false,points:null};continue}
+  if(!Object.hasOwn(rates,k)){if(n)unknown.push(k);rows[k]={eligible:true,points:null};continue}
+  const score=n*rates[k];if(!Number.isSafeInteger(score)||!Number.isSafeInteger(total+score))return null;
+  total+=score;rows[k]={eligible:true,points:score};
+ }
+ if(!Number.isSafeInteger(total+already))return null;
+ return {rows,unknown,excluded,total,combined:total+already,remaining:Math.max(0,p.goal-total-already),surplus:Math.max(0,total+already-p.goal),complete:!unknown.length&&!excluded.length};
 }
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
@@ -358,5 +376,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.25",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsMax,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.26",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
