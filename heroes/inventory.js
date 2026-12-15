@@ -92,5 +92,47 @@ function readGlyphs(p,w,h){
  return null;
 }
 
-root.LWInventory={version:"1.14.6",parse,ceramics,locate,cleanBounds,materials,readGlyphs};
+// Observed income is an estimate, never a new stock or a spending entry.
+function observedIncome(snapshots,spending,k){
+ const out={periods:[],count:0,days:0,min:0,max:0,weeklyMin:null,weeklyMax:null,forecast:null};
+ if(k==="gearGold")return out;
+ const valid=x=>x&&Number.isSafeInteger(x.min)&&Number.isSafeInteger(x.max)&&x.min>=0&&x.max>=x.min;
+ const map=new Map();
+ for(const x of snapshots||[]){
+  const at=Date.parse(x?.at),v=x?.values?.[k];if(!Number.isFinite(at)||!valid(v))continue;
+  const prev=map.get(at);
+  if(prev){if(prev.value.min!==v.min||prev.value.max!==v.max||!!prev.value.converted!==!!v.converted)prev.conflict=true}
+  else map.set(at,{at,value:v,conflict:false});
+ }
+ const rows=[...map.values()].sort((a,b)=>a.at-b.at),seen=new Set(),expenses=[];
+ for(const e of spending||[]){
+  const at=Date.parse(e?.at);if(!Number.isFinite(at)||!Object.hasOwn(e?.actual||{},k))continue;
+  const n=e.actual[k];if(n===0)continue;
+  const sig=JSON.stringify([at,e.kind,e.id,e.i,e.slot,e.from,e.target,e.source,n]);
+  if(seen.has(sig))continue;seen.add(sig);expenses.push({at,n,uncertain:e.source==="report"||e.mode==="updated"});
+ }
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i],days=(b.at-a.at)/86400000;
+  const p={from:a.at,to:b.at,days,status:"ok",spent:0};
+  out.periods.push(p);
+  if(a.conflict||b.conflict){p.status="conflict";continue}
+  if(k==="gearCeramic"&&!!a.value.converted!==!!b.value.converted){p.status="scope";continue}
+  for(const e of expenses){
+   if(e.at<=a.at||e.at>b.at)continue;
+   if(e.uncertain||!Number.isSafeInteger(e.n)||e.n<0){p.status="spending";break}
+   p.spent+=e.n;
+  }
+  if(p.status!=="ok")continue;
+  const low=b.value.min-a.value.max+p.spent,high=b.value.max-a.value.min+p.spent;
+  if(high<0){p.status="negative";continue}
+  p.min=Math.max(0,low);p.max=high;
+  out.count++;out.days+=days;out.min+=p.min;out.max+=p.max;
+ }
+ if(out.days>0){out.weeklyMin=out.min*7/out.days;out.weeklyMax=out.max*7/out.days;
+  // A full week of comparable observations is required before forecasting.
+  if(out.days>=7)out.forecast=Math.floor(out.weeklyMin);
+ }
+ return out;
+}
+root.LWInventory={version:"1.14.14",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome};
 })(globalThis);
