@@ -170,7 +170,7 @@ function cleanChests(raw,keys){
   const options={};for(const [k,n] of Object.entries(x.options||{}))if(allowed.has(k)&&Number.isSafeInteger(n)&&n>0&&n<=chestLimit&&n*Math.max(1,x.count)<=chestLimit)options[k]=n;
   // Reject malformed definitions, not just individual rewards (which would alter flexibility).
   if(!Object.keys(options).length||Object.keys(options).length!==Object.keys(x.options||{}).length)continue;
-  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options,...(["specificEW","mixedSpecific","universalDual","universalTriple"].includes(x.family)?{family:x.family,...(Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=5?{tier:x.tier}:{})}:{})});
+  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options,...(["specificEW","mixedSpecific","universalDual","universalTriple","specificAwS6","overlordSkills"].includes(x.family)?{family:x.family,...(Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=5?{tier:x.tier}:{})}:{})});
   if(list.length>=100)break;
  }
  return list;
@@ -180,6 +180,8 @@ function chestFamilies(schedule){
  return {ids,tiers:[1,2,3,4,5].map(t=>ids.filter(id=>schedule[id][0]<=t))};
 }
 function chestTemplate(family,tier,schedule,amounts){
+ if(family==="specificAwS6")return Object.fromEntries(["kimberly","dva","tesla"].map(id=>["aw:"+id,amounts.specificAw]));
+ if(family==="overlordSkills")return {medals:amounts.medals,overlordSkill:amounts.overlordSkill};
  const {ids,tiers}=chestFamilies(schedule),group=tiers[tier-1],out={};
  if(family==="universalDual"||family==="universalTriple"){for(const k of family==="universalDual"?["UR","ew"]:["UR","ew","aw"])out[k]=amounts[k];return out}
  if(!group||!["specificEW","mixedSpecific"].includes(family))return null;
@@ -191,6 +193,7 @@ function chestTemplate(family,tier,schedule,amounts){
 // is currently missing. Specific hero/weapon choices must never become universal.
 function chestPreferredKeys(c){
  const keys=Object.keys(c.options),has=k=>keys.includes(k);
+ if(has("medals")&&has("overlordSkill"))return ["overlordSkill"];
  if(has("UR")&&has("ew")&&keys.every(k=>["UR","ew","aw"].includes(k)))return [has("aw")?"aw":"ew"];
  if(keys.some(k=>k.startsWith("ew:"))&&keys.some(k=>k.startsWith("hero:")))return keys.filter(k=>k.startsWith("ew:"));
  return keys;
@@ -215,21 +218,23 @@ function planChests(chests,needs){
  }
  return {used,gains,missing:Object.fromEntries(Object.entries(missing).filter(([,n])=>n>0)),complete:Object.values(missing).every(n=>n===0),requested:initial};
 }
-function planEWChests(chests,id,upgrade,unlock,stock,reserve){
+function planShardChests(chests,kind,id,upgrade,unlock,stock,reserve=0){
+ if(!["ew","aw"].includes(kind)||typeof id!=="string"||!id)return null;
  if(![upgrade,unlock,stock,reserve].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
- const key="ew:"+id,first=planChests(chests,{[key]:upgrade+unlock}),specific=first.gains[key]||0;
+ const key=kind+":"+id,first=planChests(chests,{[key]:upgrade+unlock}),specific=first.gains[key]||0;
  const unlockMissing=Math.max(0,unlock-specific),applied=Math.min(upgrade,Math.max(0,specific-unlock));
  const counts={};for(const u of first.used)counts[u.id]=(counts[u.id]||0)+u.count;
  const rest=chests.map(c=>({...c,count:c.count-(counts[c.id]||0)}));
- const second=planChests(rest,{ew:Math.max(0,upgrade-applied+reserve-stock)});
+ const second=planChests(rest,{[kind]:Math.max(0,upgrade-applied+reserve-stock)});
  const missing={...second.missing};if(unlockMissing)missing[key]=unlockMissing;
  return {used:[...first.used,...second.used],missing,complete:!Object.keys(missing).length};
 }
+function planEWChests(chests,id,upgrade,unlock,stock,reserve){return planShardChests(chests,"ew",id,upgrade,unlock,stock,reserve)}
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
  const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.18",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planEWChests,openChests};
+root.LWInventory={version:"1.14.19",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
 })(globalThis);
