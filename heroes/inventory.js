@@ -390,7 +390,8 @@ function heroXpGoal(level,goal,hq,progress=null){
 }
 // Tactical drone full-level reference costs, indexed by CURRENT level.
 // Source: https://lw-spy.com/game-data/drone/levels/ (2026-12-15).
-// Each level has five nominal training segments; random critical hits are excluded.
+// Five fixed segments for parts-bearing levels; data-only levels use nominal fifths.
+// Critical training can only occur during data-only upgrades before level 150.
 const droneLevels=[null];
 const droneEarly=[[5000,11250,5],[6000,15000,10],[11200,18750,20],[18000,22500,30],[26250,26250,40],[30000,30000,50],[75000,37500,60],[75000,37500,80],[75000,37500,100],[75000,37500,120],[135000,45000,140],[135000,45000,160],[157500,45000,180],[157500,45000,200],[200000,52500,250],[200000,52500,300],[225000,52500,350],[225000,52500,400],[300000,60000,450],[300000,60000,500],[375000,75000,600],[375000,75000,700],[1080800,180000,800],[1080800,180000,1000],[1260800,210000,1500],[1260800,210000,2000],[1681200,240000,3000],[1681200,240000,4000],[2100000,300000,5000]];
 for(const [data,last,parts] of droneEarly){for(let n=0;n<4;n++)droneLevels.push({droneData:data,droneParts:0});droneLevels.push({droneData:last,droneParts:parts})}
@@ -404,17 +405,26 @@ function droneCost(from,to,segment=0){
  for(let n=from;n<to;n++){const c=droneLevels[n],f=n===from?(5-segment)/5:1;out.droneParts+=Math.round(c.droneParts*f);out.droneData+=Math.round(c.droneData*f)}
  return out;
 }
+function droneCriticalPossible(level){
+ return Number.isInteger(level)&&level>=1&&level<150&&droneLevels[level].droneParts===0;
+}
+function droneCostHasCritical(from,to,segment=0){
+ if(!droneCost(from,to,segment))return null;
+ for(let n=from;n<to;n++)if(droneCriticalPossible(n))return true;
+ return false;
+}
 function droneReach(from,segment,cap,stock){
  if(!droneCost(from,from,segment)||!Number.isInteger(cap)||cap<from||cap>300||!stock||!["droneParts","droneData"].every(k=>Number.isSafeInteger(stock[k])&&stock[k]>=0))return null;
- const remaining={...stock},spent={droneParts:0,droneData:0};let level=from,step=segment;
+ const remaining={...stock},spent={droneParts:0,droneData:0};let level=from,step=segment,criticalPossible=false;
  while(level<cap){
   const c=droneLevels[level],p=c.droneParts/5,d=c.droneData/5;
   if(remaining.droneParts<p||remaining.droneData<d)break;
   remaining.droneParts-=p;remaining.droneData-=d;spent.droneParts+=p;spent.droneData+=d;
+  criticalPossible||=droneCriticalPossible(level);
   if(++step===5){level++;step=0}
  }
  const next=level<cap?{droneParts:Math.max(0,droneLevels[level].droneParts/5-remaining.droneParts),droneData:Math.max(0,droneLevels[level].droneData/5-remaining.droneData)}:null;
- return {level,segment:step,spent,remaining,next};
+ return {level,segment:step,spent,remaining,next,criticalPossible,nextCriticalPossible:level<cap&&droneCriticalPossible(level)};
 }
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
@@ -518,5 +528,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
