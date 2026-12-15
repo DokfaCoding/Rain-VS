@@ -102,7 +102,7 @@ function cleanSpendTiming(raw,detectedAt){
  if(after!==null&&through!==null&&after<through&&through<=limit)return {after:new Date(after).toISOString(),through:new Date(through).toISOString()};
  return null;
 }
-function reviseSpending(entry,{heroUsed, timing}={}){
+function reviseSpending(entry,{heroUsed, timing, xpActual}={}){
  if(!entry||!entry.actual||!entry.planned)return null;
  const next={...entry,actual:{...entry.actual}};
  const key=["grade","ew","aw"].includes(entry.kind)?Object.keys(entry.planned).find(k=>["UR","SSR","SR","ew","aw"].includes(k)&&entry.planned[k]>0):null;
@@ -110,6 +110,7 @@ function reviseSpending(entry,{heroUsed, timing}={}){
   if(!key||entry.actual[key]!==null||!Number.isSafeInteger(heroUsed)||heroUsed<0||heroUsed>entry.planned[key])return null;
   next.heroUsed=heroUsed;next.actual[key]=entry.planned[key]-heroUsed;
  }
+ if(xpActual!==undefined){if(entry.kind!=="xp"||entry.actual.xp!==null||!Number.isSafeInteger(xpActual)||xpActual<0||xpActual>entry.planned.xp)return null;next.actual.xp=xpActual}
  if(timing!==undefined){if(timing===null)delete next.timing;else{const clean=cleanSpendTiming(timing,entry.at);if(!clean)return null;next.timing=clean}}
  return next;
 }
