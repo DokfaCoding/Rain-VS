@@ -525,7 +525,8 @@ function armamentBaseReach(from,stock,limit=401){
 // LW Spy, config-derived per-piece totals and separate breakthroughs.
 // These aggregates are not used to invent individual percent costs.
 // Post-unlock model: screenshot rows from T11 Unlock Calculator (2026-12-16),
-// and the player's rule: paired 2% rows contain TWO 1% actions, cores on the even destination.
+// Player correction: paired 2% rows contain TWO 1% actions; cores on the odd destination.
+// This parity is observed in-game for 1★ armor and inferred for 2–4★ from the player's correction.
 // Aggregate LW Spy data differs for star 2 Body Armor (2.45M vs screenshot 2.94M)
 // and star 3 Helmet/Weapon oil (4M vs screenshot 3.6M); use screenshot values there.
 // Unshown ordinary rows and closing steps are reconstructed from the patterns/totals,
@@ -543,9 +544,10 @@ const armamentTierSteps=Object.freeze([armamentBaseSteps,...armamentStarPatterns
   if(j===400)return Object.freeze({tier,piece:4,from:0,to:100,armMaterial:r.unlock[0],armCore:r.unlock[1],oil:r.unlock[2]});
   const piece=Math.floor(j/100),to=j%100+1,from=to-1;
   // Tier 1: 99 ordinary material steps; odd destinations require cores, plus closing step.
-  // Tier 2+: 49 ordinary pairs; the last grouped row contains cores and oil only.
+  // Tier 2+: 49 ordinary pairs, cores on the first step; closing pair is reconstructed.
+  // In the closing pair, cores are assigned to 99%, oil to 100%; not verified independently.
   const armMaterial=to>=(tier===1?100:99)?0:r.materials[piece];
-  const armCore=(tier===1?(to%2===1||to===100):to%2===0)?r.cores:0;
+  const armCore=(to%2===1||(tier===1&&to===100))?r.cores:0;
   return Object.freeze({tier,piece,from,to,armMaterial,armCore,oil:to===100?r.oil[piece]:0});
  }));
 })]);
