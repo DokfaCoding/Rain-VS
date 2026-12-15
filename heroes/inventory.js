@@ -113,6 +113,27 @@ function reviseSpending(entry,{heroUsed, timing}={}){
  if(timing!==undefined){if(timing===null)delete next.timing;else{const clean=cleanSpendTiming(timing,entry.at);if(!clean)return null;next.timing=clean}}
  return next;
 }
+function rareIncome(k){return k==="aw"||k==="gearMythicBP"}
+function validIncomeMonth(month,now=new Date()){
+ if(typeof month!=="string"||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month<"2000-01")return false;
+ const current=String(now.getFullYear()).padStart(4,"0")+"-"+String(now.getMonth()+1).padStart(2,"0");
+ return month<current;
+}
+function cleanMonthlyIncome(raw,keys,now=new Date()){
+ const result={};for(const [month,values] of Object.entries(raw||{})){
+  if(!validIncomeMonth(month,now))continue;
+  const row={};for(const k of keys){if(k==="gearGold")continue;const x=values?.[k];
+   if(!x||!Number.isSafeInteger(x.total)||x.total<0||x.total>1e12||!Number.isSafeInteger(x.bonus)||x.bonus<0||x.bonus>x.total)continue;
+   row[k]={total:x.total,bonus:x.bonus};
+  }if(Object.keys(row).length)result[month]=row;
+ }return result;
+}
+function monthlyIncome(history,k){
+ const rows=Object.entries(history||{}).filter(([,v])=>v?.[k]).sort(([a],[b])=>a.localeCompare(b));
+ let total=0,bonus=0,days=0;for(const [month,v] of rows){const [y,m]=month.split("-").map(Number);days+=new Date(Date.UTC(y,m,0)).getUTCDate();total+=v[k].total;bonus+=v[k].bonus}
+ const count=rows.length,regular=total-bonus;
+ return {count,days,total,bonus,regular,monthly:count?regular/count:null,weekly:days?regular*7/days:null,forecast:!rareIncome(k)&&count?regular*7/days:null,indicative:rareIncome(k)&&count>=3?regular/count:null};
+}
 function observedIncome(snapshots,spending,k){
  const out={periods:[],count:0,days:0,min:0,max:0,weeklyMin:null,weeklyMax:null,forecast:null};
  if(k==="gearGold")return out;
@@ -157,7 +178,7 @@ function observedIncome(snapshots,spending,k){
  }
  if(out.days>0){out.weeklyMin=out.min*7/out.days;out.weeklyMax=out.max*7/out.days;
   // A full week of comparable observations is required before forecasting.
-  if(out.days>=7)out.forecast=Math.floor(out.weeklyMin);
+  if(out.days>=7&&!rareIncome(k))out.forecast=Math.floor(out.weeklyMin);
  }
  return out;
 }
@@ -236,5 +257,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.19",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
+root.LWInventory={version:"1.14.21",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
 })(globalThis);
