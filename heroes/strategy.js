@@ -641,14 +641,16 @@ function ewTankPlan(ids,entries={},context={}){
 
 
 // Optional Lucius is independent of the classic five-hero completion target.
-// The reciprocal Carlie/Murphy exchange is a secondary Tank EW roster only.
- // Keep Tank priorities independent of slot order without changing other composition engines.
+// Preserve the EW order of any unambiguous four-native/one-imported
+// secondary squad. Keep explicitly supported formations and their orders first.
 function ewSecondaryReference(ids){
  const ref=ewReference(ids);if(ref)return ref;
- const remaining=ewOrders.tank.filter(id=>id!=="murphy");
- if(rosterKey(ids)&&ids.includes("carlie")&&remaining.every(id=>ids.includes(id)))
-  return {f:"tank",order:[...remaining,"carlie"],provisional30:false};
- return null;
+ if(!rosterKey(ids))return null;
+ const matches=Object.entries(ewOrders).filter(([f,order])=>order.filter(id=>ids.includes(id)).length===4);
+ if(matches.length!==1)return null;
+ const [f,order]=matches[0],foreign=ids.find(id=>!order.includes(id));
+ if(!Object.values(ewOrders).some(list=>list.includes(foreign)))return null;
+ return {f,order:[...order.filter(id=>ids.includes(id)),foreign],...(f==="missile"?{order30:[...ewMissile30]}:{}),provisional30:false};
 }
 function ewSquadWave(ids,entries={},target=10,context={}){
  const ref=ewSecondaryReference(ids);
@@ -846,14 +848,17 @@ function ewPlanningSquads(squads,prefs,season){
    }
   }
  }
- // Recognizable Air/Murphy transition: if Murphy was left in his classic Tank team,
- // the vacated Carlie can provisionally fill his slot for EW planning only.
- // Never infer any other replacement, and never write back into the real squads.
- const p=composition(result[0]);
- if(p?.f==="air"&&p.type==="murphy"&&!result.flat().includes("carlie")){
-  const duplicates=[];for(let n=1;n<result.length;n++)if(result[n].includes("murphy"))duplicates.push(n);
-  if(duplicates.length===1&&composition(result[duplicates[0]])?.f==="tank"&&composition(result[duplicates[0]])?.type==="classic"){
-   const n=duplicates[0];result[n][result[n].indexOf("murphy")]="carlie";virtualExchange={team:n+1,incoming:"carlie",outgoing:"murphy"};
+ // Recognizable one-hero hybrid: infer a reciprocal swap only if the
+ // imported hero is still in exactly one classic donor squad and the
+ // vacated native hero is absent everywhere. Simulation only.
+ const p=composition(result[0]),native=ewOrders[p?.f];
+ if(p&&native&&ewReference(result[0])){
+  const outgoing=native.filter(id=>!result[0].includes(id)),incoming=result[0].filter(id=>!native.includes(id));
+  if(outgoing.length===1&&incoming.length===1&&!result.flat().includes(outgoing[0])&&Object.values(ewOrders).some(list=>list.includes(incoming[0]))){
+   const duplicates=[];for(let n=1;n<result.length;n++)if(result[n].includes(incoming[0]))duplicates.push(n);
+   if(duplicates.length===1&&composition(result[duplicates[0]])?.type==="classic"&&ewOrders[composition(result[duplicates[0]]).f].includes(incoming[0])){
+    const n=duplicates[0];result[n][result[n].indexOf(incoming[0])]=outgoing[0];virtualExchange={team:n+1,incoming:outgoing[0],outgoing:incoming[0]};
+   }
   }
  }
  return {squads:result,planned,virtualExchange};
@@ -936,5 +941,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.14.12",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.14.13",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
