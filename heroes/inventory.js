@@ -390,6 +390,8 @@ function heroXpGoal(level,goal,hq,progress=null){
 }
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
+ // XP is balanced within a squad; the main DPS only breaks equal-level ties.
+ const mainDps=new Set(["dva","kim","kimberly","tesla"]);
  const seen=new Set();let waiting=false;
  for(let t=0;t<Math.min(3,teams.length);t++){
   const candidates=[];
@@ -402,7 +404,7 @@ function heroXpNext(teams,heroes,hq){
    if(!cost){candidates.push({id,team:t+1,status:"unknown",reason:"progress"});continue}
    candidates.push({id,team:t+1,status:"next",from:h.level,target,cost:{xp:cost.cost},upperBound:cost.upperBound,priority:h.priority??5,wave:Math.floor(h.level/5)});
   }
-  if(candidates.length){const unknown=candidates.find(a=>a.status==="unknown");if(unknown)return unknown;return candidates.sort((a,b)=>a.wave-b.wave||a.priority-b.priority||a.from-b.from)[0]}
+  if(candidates.length){const unknown=candidates.find(a=>a.status==="unknown");if(unknown)return unknown;return candidates.sort((a,b)=>a.from-b.from||Number(!mainDps.has(a.id.toLowerCase()))-Number(!mainDps.has(b.id.toLowerCase())))[0]}
  }
  return {status:waiting?"waiting":"complete"};
 }
