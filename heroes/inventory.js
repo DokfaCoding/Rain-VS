@@ -370,11 +370,54 @@ function vsCalculator(counts,settings,day,season,hq,already=0){
  if(!Number.isSafeInteger(total+already))return null;
  return {rows,unknown,excluded,total,combined:total+already,remaining:Math.max(0,p.goal-total-already),surplus:Math.max(0,total+already-p.goal),complete:!unknown.length&&!excluded.length};
 }
+// Game config facts: https://lw-spy.com/game-data/heroes/exp/ and /events/alliance-duel/
+// XP cost indexed by current level (1 through 174).
+const heroXP=[0,...Array.from({length:21},(_,i)=>(i+1)*100),2300,2700,3200,3900,4600,5500,6600,8000,9500,12000,14000,17000,20000,24000,29000,35000,41000,49000,59000,71000,85000,110000,130000,150000,180000,220000,260000,310000,370000,440000,530000,630000,760000,910000,1100000,1400000,1600000,1900000,2100000,2300000,2500000,2800000,3100000,3400000,3700000,4100000,4500000,4900000,5400000,5900000,6500000,7200000,7900000,8700000,9500000,11000000,12000000,13000000,13000000,14000000,14000000,15000000,16000000,17000000,17000000,18000000,19000000,20000000,21000000,22000000,23000000,24000000,26000000,27000000,28000000,30000000,31000000,33000000,...Array.from({length:32},(_,i)=>35000000+i*2000000),...Array.from({length:18},(_,i)=>100000000+i*5000000),...Array.from({length:15},(_,i)=>200000000+i*15000000),...Array.from({length:10},(_,i)=>435000000+i*25000000)];
+function heroXpCost(from,to){return Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=175?heroXP.slice(from,to).reduce((a,b)=>a+b,0):null}
+// Each row: key, French label, English label, points per scoring block, block size,
+// category-specific research, minimum season (null = no known season restriction).
+const vsDefs={};
+function vsDef(k,fr,en,base,unit=1,category="",season=null,uncertain=false){vsDefs[k]={k,fr,en,base,unit,category,season,uncertain};return k}
+vsDef("radar","Tâches radar","Radar tasks",10000,1,"radar");
+vsDef("stamina","Endurance","Stamina",150);vsDef("droneData","Données de combat drone","Drone battle data",3);vsDef("droneParts","Pièces de drone","Drone parts",2500);
+vsDef("food","Nourriture récoltée (hors radar)","Food gathered (excluding radar)",20,100);vsDef("iron","Fer récolté (hors radar)","Iron gathered (excluding radar)",20,100);vsDef("coin","Or récolté (hors radar)","Coin gathered (excluding radar)",20,60);
+vsDef("xp","XP héros","Hero EXP",1,660,"",null,true);vsDef("chip","Matériaux de puce premium obtenus en ouvrant des coffres","Premium chip materials gained from chests",1125,1,"",null,true);
+vsDef("UR","Fragments UR","UR shards",10000);vsDef("SSR","Fragments SSR","SSR shards",3500);vsDef("SR","Fragments SR","SR shards",1000);vsDef("medals","Médailles de compétence","Skill medals",10);vsDef("ew","Fragments EW","EW shards",10000,1,"",1);vsDef("aw","Fragments d’éveil","Awakening shards",10000,1,"",6);
+vsDef("truck","Camions UR envoyés","UR trucks dispatched",100000,1,"truck");vsDef("secret","Missions secrètes UR","UR secret tasks",75000,1,"secret");vsDef("survivor","Recrutements de survivants","Survivor recruitment",1500,1,"survivor");vsDef("recruit","Recrutements de héros","Hero recruitment",1500,1,"recruit");
+for(const [k,fr,en] of [["buildSpeed","Construction","Construction"],["researchSpeed","Recherche","Research"],["trainSpeed","Entraînement","Training"],["healSpeed","Soins","Healing"]])vsDef(k,"Accélérateurs "+fr+" (minutes)",en+" speed-ups (minutes)",50,1,"speed");
+vsDef("building","Puissance bâtiment gagnée","Building power gained",10,1,"building");vsDef("tech","Puissance technologie gagnée","Tech power gained",10,1,"tech");vsDef("valor","Badges de bravoure","Valor badges",300);
+vsDef("armMaterial","Matériaux d’armement","Armament materials",1,1,"",4);vsDef("armCore","Noyaux d’armement","Armament cores",2500,1,"",4);
+for(let n=1;n<=7;n++)vsDef("component"+n,"Coffres composants drone niv. "+n,"Drone component chests Lv. "+n,[1100,3300,10000,30000,90000,270000,810000][n-1]);
+for(let n=1;n<=11;n++){vsDef("train"+n,"T"+n+" entraînés","T"+n+" trained",(n+1)*10,1,"training",n===11?4:null);vsDef("rival"+n,"T"+n+" adversaire VS éliminés","Rival T"+n+" defeated",(n+1)*5,1,"kills",n===11?4:null,true);vsDef("kill"+n,"T"+n+" autres éliminés","Other T"+n+" defeated",n+1,1,"kills",n===11?4:null,true);vsDef("loss"+n,"T"+n+" perdus","Own T"+n+" lost",n+1,1,"",n===11?4:null,true)}
+vsDef("overlordShard","Fragments de promotion Suzerain","Overlord promotion shards",10000,1,"",2);vsDef("overlordGuide","Guides d’entraînement Suzerain","Overlord training guidebooks",625,100,"",2);vsDef("overlordCert","Certificats Suzerain","Overlord training certificates",1500,1,"",2);vsDef("overlordBond","Badges de lien Suzerain","Overlord bond badges",30000,1,"",2);vsDef("overlordSkill","Badges compétence Suzerain","Overlord skill badges",5,1,"",2);
+vsDef("diamond","Diamants des packs achetés","Diamonds from purchased packs",30);
+const vsSequence=(p,n)=>Array.from({length:n},(_,i)=>p+(i+1));
+const vsDays={1:["radar","stamina","droneParts","droneData","food","iron","coin","xp","chip","UR","SSR","SR"],2:["truck","secret","survivor","buildSpeed","building","armCore","armMaterial"],3:["radar","valor","researchSpeed","tech",...vsSequence("component",7)],4:["UR","SSR","SR","medals","ew","aw","xp","recruit"],5:["radar","buildSpeed","building","researchSpeed","tech","trainSpeed",...vsSequence("train",11),"overlordShard","overlordGuide","overlordCert","overlordBond","overlordSkill"],6:["truck","secret","buildSpeed","researchSpeed","trainSpeed","healSpeed",...vsSequence("rival",11),...vsSequence("kill",11),...vsSequence("loss",11)]};
+function vsDailyRows(day,season,includeLocked=false){return (vsDays[day]?[...vsDays[day],"diamond"]:[]).map(k=>({...vsDefs[k],locked:(vsDefs[k].season!==null&&(!Number.isInteger(season)||season<vsDefs[k].season))||(day===1&&["UR","SSR","SR"].includes(k)&&(!Number.isInteger(season)||season<3))})).filter(r=>includeLocked||!r.locked)}
+function vsDailyRate(row,settings,overrides={}){
+ const p=cleanVS(settings),v=overrides[row.k];if(Number.isFinite(v)&&v>=0)return v;
+ if(row.k==="diamond")return 30;
+ if(Object.hasOwn(vsBase,row.k))return vsRates(p)[row.k]??null;
+ if(p.profile==="custom")return null;
+ const general=p.profile==="base"?1:p.profile==="first"?2:2.5;
+ const extra=p.profile==="base"?0:row.category?0.5:0;
+ return row.base*(general+extra);
+}
+function vsDailyCalculate(day,season,counts,settings,overrides={},already=0){
+ if(!Number.isSafeInteger(already)||already<0)return null;
+ const p=cleanVS(settings),rows=vsDailyRows(day,season),results=[];let total=0,partial=false;
+ for(const row of rows){const n=counts?.[row.k]??0;if(!Number.isSafeInteger(n)||n<0||n>1e12)return null;const rate=vsDailyRate(row,p,overrides),blocks=Math.floor(n/row.unit);
+ const score=rate===null?null:Math.floor(blocks*rate);if(score!==null&&(!Number.isSafeInteger(score)||!Number.isSafeInteger(total+score)))return null;
+ if(n&&score===null)partial=true;total+=score??0;results.push({...row,n,rate,score});}
+ if(!Number.isSafeInteger(total+already))return null;
+ return {rows:results,total,combined:total+already,remaining:Math.max(0,p.goal-total-already),surplus:Math.max(0,total+already-p.goal),partial};
+}
+function vsFinishQuantity(row,remaining){if(!row||!Number.isFinite(row.rate)||row.rate<=0||!Number.isSafeInteger(remaining)||remaining<=0)return null;const blocks=Math.ceil(remaining/row.rate),quantity=blocks*row.unit;if(!Number.isSafeInteger(quantity))return null;return {quantity,points:Math.floor(blocks*row.rate),excess:Math.floor(blocks*row.rate)-remaining}}
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
  const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.26",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.27",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
