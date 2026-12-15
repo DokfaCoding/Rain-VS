@@ -273,12 +273,62 @@ function recommendedPlacement(raw,gear,hero){
  const fallback=p.type==="scarlettAdam"?rearrange("murphy","scarlett"):p.type==="luciusStetmann"?rearrange("murphy","williams"):rearrange(p.d[0],p.d[1]);
  return {...r,ids:fallback,attacker,other:native,status:r?.status??"unknown"};
 }
+// Actual T1-T3 form a shared roster. Extra formations are independent alternatives.
+function cloneSquads(squads){return squads.map(q=>({...q,slots:[...q.slots]}))}
+function replaceSquadHero(squads,index,slot,id){
+ if(!Array.isArray(squads)||!Number.isInteger(index)||!squads[index]||!Number.isInteger(slot)||slot<0||slot>=5||id!==null&&(typeof id!=="string"||!/^[a-z0-9_-]{1,80}$/.test(id)))return null;
+ const next=cloneSquads(squads),q=next[index],old=q.slots[slot],moves=[];
+ if(id===old)return {squads:next,moves,unchanged:true};
+ const same=id===null?-1:q.slots.indexOf(id);
+ if(same>=0){q.slots[same]=old;q.slots[slot]=id;moves.push({team:index,slot:same,incoming:old,outgoing:id});return {squads:next,moves}}
+ if(id&&index<3){
+  const found=[];for(let n=0;n<Math.min(3,next.length);n++){if(n===index)continue;next[n].slots.forEach((v,j)=>{if(v===id)found.push([n,j])})}
+  if(found.length>1)return {error:"ambiguous",squads:null,moves:[]};
+  if(found.length===1){const [n,j]=found[0],already=old&&next.slice(0,3).some((t,i)=>t.slots.some((v,k)=>v===old&&!(i===index&&k===slot)));
+   const incoming=already?null:old;next[n].slots[j]=incoming;moves.push({team:n,slot:j,incoming,outgoing:id});
+  }
+ }
+ q.slots[slot]=id;
+ return {squads:next,moves};
+}
+function repairHybridRoster(squads,season){
+ const p=ewPlanningSquads(squads,{},season);if(!p.virtualExchange)return null;
+ const next=cloneSquads(squads),n=p.virtualExchange.team-1;
+ if(n<1||n>=3||!next[n])return null;
+ const slot=next[n].slots.indexOf(p.virtualExchange.outgoing);
+ if(slot<0)return null;
+ next[n].slots=[...p.squads[n]];
+ return {squads:next,moves:[{team:n,slot,incoming:p.virtualExchange.incoming,outgoing:p.virtualExchange.outgoing}]};
+}
 function applyTargetPlan(squads,index,target){
  const ids=normalizeTarget(target);
  if(!Array.isArray(squads)||!Number.isInteger(index)||index<0||index>=3||!squads[index]||!ids?.every(Boolean))return null;
- const next=squads.map((q,i)=>i===index?{...q,slots:[...ids]}:q);
- const conflicts=[];squads.forEach((q,i)=>{if(i!==index)for(const id of ids)if(q.slots?.includes(id))conflicts.push({id,team:i})});
- return {squads:next,conflicts};
+ const current=normalizeTarget(squads[index].slots);if(!current)return null;
+ const next=cloneSquads(squads),moves=[],conflicts=[],donors=[];
+ for(const id of ids){
+  const found=[];for(let n=0;n<Math.min(3,next.length);n++){if(n===index)continue;next[n].slots.forEach((v,j)=>{if(v===id)found.push([n,j])})}
+  if(found.length>1)return {error:"ambiguous",squads:null,moves,conflicts};
+  if(found.length===1){const [team,slot]=found[0];donors.push({id,team,slot});conflicts.push({id,team})}
+ }
+ const removed=current.filter(id=>id&&!ids.includes(id)&&!next.slice(0,3).some((q,n)=>n!==index&&q.slots.includes(id)));
+ const remaining=new Set(removed),pairs=new Map();
+ // Respect named substitutions even when target placement is reordered.
+ const known={scarlett:["williams"],adam:["stetmann","carlie"],sarah:["morrison"],morrison:["sarah"],lucius:["williams","stetmann","murphy","fiona"],murphy:["carlie","fiona","lucius"],williams:["scarlett","lucius"],stetmann:["adam","lucius"],carlie:["murphy","adam"],fiona:["lucius","murphy"]};
+ const added=ids.filter(id=>!current.includes(id));
+ const bind=(id,old)=>{pairs.set(id,old);remaining.delete(old)};
+ // First pair unique documented substitutions across all incoming heroes.
+ for(const id of added){const options=[...remaining].filter(x=>known[id]?.includes(x));if(options.length===1&&added.filter(k=>!pairs.has(k)&&known[k]?.includes(options[0])).length===1)bind(id,options[0])}
+ // A single incoming/outgoing is unambiguous. For more, only use the
+ // explicitly replaced slot; otherwise leave the donor slot free, not a random hero.
+ for(const id of added.filter(id=>!pairs.has(id))){const old=current[ids.indexOf(id)];if(remaining.has(old))bind(id,old)}
+ const unmatched=added.filter(id=>!pairs.has(id));if(unmatched.length===1&&remaining.size===1)bind(unmatched[0],[...remaining][0]);
+ // Prior to V1.14.15 an actual hybrid could have left a duplicate in its donor.
+ // Repair the recognized reciprocal case even when the target is already applied.
+ const repair=index===0&&ids.every((id,i)=>id===current[i])?repairHybridRoster(squads):null;
+ if(repair)return {...repair,conflicts};
+ next[index].slots=[...ids];
+ for(const d of donors){const incoming=pairs.get(d.id)??null;next[d.team].slots[d.slot]=incoming;moves.push({team:d.team,slot:d.slot,incoming,outgoing:d.id})}
+ return {squads:next,conflicts,moves};
 }
 
 
@@ -941,5 +991,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.14.13",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.14.15",replaceSquadHero,repairHybridRoster,ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
