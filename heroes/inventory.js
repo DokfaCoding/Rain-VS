@@ -313,11 +313,50 @@ function forecastFunding(action,stock,chests,specific={},allowChests=true,conver
  const fromConversion=Math.min(held,Math.max(0,(cost.gearCeramic||0)-((ceramic||0)-held+(credits.gearCeramic||0))));
  return {ok:true,cost,credits,used,chests:pool,specific:remaining,balance,converted:held-fromConversion,fromConversion};
 }
+// VS dates are server calendar dates (reset at 00:00 UTC-2).
+const vsBase={UR:10000,SSR:3500,SR:1000,medals:10,ew:10000,aw:10000};
+const vsMax={UR:25000,SSR:8750,SR:2500,medals:25,ew:25000,aw:25000};
+function vsServerDay(now=new Date()){return new Date(now.getTime()-7200000).toISOString().slice(0,10)}
+function vsDayAdd(day,n){return new Date(Date.parse(day+"T00:00:00Z")+n*86400000).toISOString().slice(0,10)}
+function vsWeekday(day){return new Date(day+"T00:00:00Z").getUTCDay()}
+function cleanVS(raw){
+ const profile=["base","max","custom"].includes(raw?.profile)?raw.profile:"base",points={};
+ for(const k of Object.keys(vsBase)){const n=raw?.points?.[k];if(Number.isSafeInteger(n)&&n>=0&&n<=1e9)points[k]=n}
+ const monday=typeof raw?.monday==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(raw.monday)&&vsWeekday(raw.monday)===1?raw.monday:null;
+ return {enabled:raw?.enabled!==false,profile,points,monday};
+}
+function vsActionKeys(action){
+ if(!action||!["grade","skill","ew","aw","xp"].includes(action.kind))return [];
+ const keys=Object.keys(action.cost||{}).filter(k=>Object.hasOwn(vsBase,k)&&(action.cost[k]>0));
+ if(action.specific>0&&["aw","ew"].includes(action.kind)&&!keys.includes(action.kind))keys.push(action.kind);
+ if(action.kind==="xp")keys.push("xp");return keys;
+}
+function vsEligible(action,day,season,hq){
+ const keys=vsActionKeys(action),weekday=vsWeekday(day);
+ if(!keys.length||Number.isInteger(hq)&&hq<10)return false;
+ return keys.every(k=>k==="ew"?Number.isInteger(season)&&season>=1&&weekday===4:k==="aw"?Number.isInteger(season)&&season>=6&&weekday===4:k==="xp"?weekday===1||weekday===4:weekday===4||weekday===1&&["UR","SSR","SR"].includes(k)&&Number.isInteger(season)&&season>=3);
+}
+function vsRecommendedDay(action,day,season,hq,settings){
+ const p=cleanVS(settings),keys=vsActionKeys(action);
+ if(!p.enabled||!keys.length||Number.isInteger(hq)&&hq<10)return day;
+ // Unknown EW/awakening season: do not infer availability.
+ if(keys.some(k=>k==="ew"&&!(Number.isInteger(season)&&season>=1)||k==="aw"&&!(Number.isInteger(season)&&season>=6)))return day;
+ for(let n=0;n<7;n++){const d=vsDayAdd(day,n);if((vsWeekday(d)===4||d===p.monday)&&vsEligible(action,d,season,hq))return d}
+ return day;
+}
+function vsScore(action,day,season,hq,settings){
+ if(!vsEligible(action,day,season,hq))return null;
+ const p=cleanVS(settings),base=p.profile==="base"?vsBase:p.profile==="max"?vsMax:{},points={...base,...p.points};
+ let total=0;for(const k of vsActionKeys(action)){
+  if(!Object.hasOwn(points,k))return null;
+  const n=(action.cost?.[k]||0)+(k===action.kind?(action.specific||0):0);total+=n*points[k];
+ }return Number.isSafeInteger(total)?total:null;
+}
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
  const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.24",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,openChests};
+root.LWInventory={version:"1.14.25",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsMax,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
