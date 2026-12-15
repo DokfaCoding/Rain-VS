@@ -494,6 +494,34 @@ const armamentBaseTotals=Object.freeze([
  {armMaterial:2970000,armCore:1680,oil:1200000},
  {armMaterial:120000,armCore:200,oil:1200000}
 ].map(Object.freeze));
+// Base tier, each destination percentage has its own cost. Sources: Last War Guide
+// and REMB Store T11 Research Details — Base. Final breakthrough is a separate action.
+const armamentBaseSteps=Object.freeze(Array.from({length:401},(_,i)=>{
+ if(i===400)return Object.freeze({piece:4,from:0,to:100,armMaterial:120000,armCore:200,oil:1200000});
+ const piece=Math.floor(i/100),to=i%100+1,from=to-1;
+ const rates=[[6000,8000,10,15],[10000,12000,20,25],[16000,20000,30,40]][piece];
+ const armMaterial=to===100?0:piece===3?30000:rates[to<50?0:1];
+ const armCore=piece===3?((to<=50&&to%3===0)||(to>50&&to%2===1)||to===100?40:0):to%5===0?rates[to<50?2:3]:0;
+ return Object.freeze({piece,from,to,armMaterial,armCore,oil:to===100?1200000:0});
+}));
+function armamentBaseIndex(piece,percent){
+ if(!Number.isInteger(piece)||!Number.isInteger(percent)||piece<0||piece>4||percent<0||percent>100||(piece===4&&percent!==0&&percent!==100))return null;
+ return piece===4?400+(percent===100?1:0):piece*100+percent;
+}
+function armamentBaseRange(from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>401)return null;
+ const sum={armMaterial:0,armCore:0,oil:0};
+ for(const a of armamentBaseSteps.slice(from,to))for(const k of Object.keys(sum))sum[k]+=a[k];
+ return sum;
+}
+function armamentBaseReach(from,stock,limit=401){
+ if(!armamentBaseRange(from,limit)||!stock||!["armMaterial","armCore","oil"].every(k=>Number.isSafeInteger(stock[k])&&stock[k]>=0))return null;
+ let end=from;const left={...stock};while(end<limit){
+  const step=armamentBaseSteps[end];if(Object.keys(left).some(k=>left[k]<step[k]))break;
+  for(const k of ["armMaterial","armCore","oil"])left[k]-=step[k];end++;
+ }
+ return {end,spent:armamentBaseRange(from,end),remaining:left,next:end<401?armamentBaseSteps[end]:null};
+}
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
  // XP is balanced within a squad; the main DPS only breaks equal-level ties.
@@ -596,5 +624,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
