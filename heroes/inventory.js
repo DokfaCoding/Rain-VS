@@ -459,6 +459,41 @@ function combatBoostReach(from,invested,stock){
  if(level<900){progress+=left;left=0}
  return {level,progress,spent:stock-left,remaining:left,...combatBoostStage(level)};
 }
+// Restricted Area, LW Spy config-derived summary, checked 2026-12-15.
+// Level: bosses, first boss power, last boss power, supply probability %, battle materials,
+// core probability within supply %, material probability within supply %, victory materials.
+const restrictedAreaRows=Object.freeze([
+ [50,7030500,9750000,4.2,60,10,40,1000],
+ [50,9780000,11224200,4.4,72,14,38,2000],
+ [50,11247200,12526000,4.6,89,18,36,3000],
+ [50,12534000,12926000,4.8,107,22,35,4000],
+ [100,13025300,14800000,5,119,25,33,4500],
+ [100,14815100,15740800,5.2,125,28,32,5000],
+ [100,15748900,16298300,5.4,130,31,31,5200],
+ [100,16303400,16679300,5.6,138,33,30,5300],
+ [100,16692300,17715700,5.8,144,36,29,5400],
+ [100,17723300,18346000,6,148,38,28,5500]
+].map(([bosses,first,last,supply,material,coreChance,boxMaterialChance,bossMaterials],i)=>Object.freeze({level:i+1,bosses,first,last,supply:supply/100,material,coreChance:coreChance/100,boxMaterialChance:boxMaterialChance/100,bossMaterials})));
+function restrictedAreaYield(level,hours){
+ const r=restrictedAreaRows[level-1];if(!Number.isInteger(level)||!r||!Number.isFinite(hours)||hours<0||hours>24)return null;
+ const rolls=Math.floor(hours*120);
+ const armMaterial=rolls*((1-r.supply)*.33*r.material+r.supply*r.boxMaterialChance*1000),armCore=rolls*r.supply*r.coreChance;
+ return {rolls,armMaterial,armCore};
+}
+function restrictedAreaPower(power){
+ if(!Number.isSafeInteger(power)||power<0)return null;
+ // Only exact boundary thresholds, never interpolate individual boss power.
+ const completed=restrictedAreaRows.filter(r=>power>r.last).length;
+ const zone=Math.min(10,completed+1),next=completed<10?restrictedAreaRows[completed].last+1:null;
+ return {completed,zone,next,missing:next===null?0:Math.max(0,next-power)};
+}
+const armamentBaseTotals=Object.freeze([
+ {armMaterial:694000,armCore:255,oil:1200000},
+ {armMaterial:1090000,armCore:455,oil:1200000},
+ {armMaterial:1784000,armCore:710,oil:1200000},
+ {armMaterial:2970000,armCore:1680,oil:1200000},
+ {armMaterial:120000,armCore:200,oil:1200000}
+].map(Object.freeze));
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
  // XP is balanced within a squad; the main DPS only breaks equal-level ties.
@@ -561,5 +596,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
