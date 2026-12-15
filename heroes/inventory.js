@@ -207,6 +207,15 @@ function chestFamilies(schedule){
  const ids=Object.keys(schedule).sort((a,b)=>schedule[a][0]-schedule[b][0]||schedule[a][1]-schedule[b][1]);
  return {ids,tiers:[1,2,3,4,5].map(t=>ids.filter(id=>schedule[id][0]<=t))};
 }
+// Roman numerals version a family, not a global chest identifier.
+// The standard EW family expands by three heroes per version.
+// Other families have their own starting contents; unknown versions require review.
+function chestVersionDefault(family,roman){
+ const n=["I","II","III","IV","V"].indexOf(roman)+1;
+ if(family==="specificEW"&&n)return n;
+ if(family==="mixedSpecific"&&roman==="I")return 5;
+ return null;
+}
 function chestTemplate(family,tier,schedule,amounts){
  if(family==="specificAwS6")return Object.fromEntries(["kimberly","dva","tesla"].map(id=>["aw:"+id,amounts.specificAw]));
  if(family==="overlordSkills")return {medals:amounts.medals,overlordSkill:amounts.overlordSkill};
@@ -264,5 +273,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.22",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
+root.LWInventory={version:"1.14.23",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
 })(globalThis);
