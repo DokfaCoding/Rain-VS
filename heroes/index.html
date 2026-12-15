@@ -1608,7 +1608,7 @@ function dashCard(a){
   html+='<p class="'+(a.status==="next"&&b.ready&&!a.estimated?"ok":"warn")+'">'+t(status)+'</p>';
   if(a.reserve>0)html+='<small>'+t("Réserve à conserver après cette dépense")+' : '+fmt(a.reserve)+'</small>';
   for(const [k,n] of Object.entries(a.cost||{})){if(!n)continue;const stock=dashStock(k),miss=b.missing[k]||0;html+='<div class="next-resource"><b>'+resourceLabel(k)+' · '+fmt(n)+'</b><small>'+t(invBound(k)?.max>stock?"Stock minimum estimé":"Stock actuel")+' : '+(stock==null?"—":fmt(stock))+(miss?' · '+t("Ressources manquantes")+' : '+fmt(miss):"")+'</small>'+(stock!=null?'<small>'+t("Estimation jusqu’au financement")+' : '+esc(resourceEtaText(resourceETA(miss,0,resourceWeekly(k))))+'</small>':"")+'</div>'}
-  if(a.status==="next"&&!a.estimated&&a.strategicReady!==false)html+=chestSuggestion(a.cost,a.reserve??0);
+  if(a.status==="next"&&!a.estimated&&a.strategicReady!==false)html+=chestSuggestion(a.cost,a.reserve===null?null:a.reserve??0);
   if(a.specific)html+='<p><small>'+t("Fragments spécifiques à obtenir séparément")+' : '+fmt(a.specific)+' · '+t("Les stocks spécifiques aux héros ne sont pas suivis.")+'</small></p>';
   if(a.forecast)html+='<small>'+t("Prévision prudente sur le stock réel, sans anticiper les gains futurs.")+'</small>';
   if(a.status==="next"&&!a.estimated&&h&&a.from!=null)html+=dashControls(a);
