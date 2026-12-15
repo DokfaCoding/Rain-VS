@@ -267,11 +267,57 @@ function planShardChests(chests,kind,id,upgrade,unlock,stock,reserve=0){
  return {used:[...first.used,...second.used],missing,complete:!Object.keys(missing).length};
 }
 function planEWChests(chests,id,upgrade,unlock,stock,reserve){return planShardChests(chests,"ew",id,upgrade,unlock,stock,reserve)}
+// Transactional funding of ONE milestone from a shared simulation inventory.
+function forecastFunding(action,stock,chests,specific={},allowChests=true,converted=0){
+ const fail=reason=>({ok:false,reason});
+ if(!action||action.reserve===null)return fail("data");
+ const reserve=action.reserve??0,unlock=action.specific??0;
+ if(!Number.isSafeInteger(reserve)||reserve<0||!Number.isSafeInteger(unlock)||unlock<0)return fail("unknown");
+ const cost={},credits={},used=[],remaining={...specific};let pool=(chests||[]).map(c=>({...c,options:{...c.options}}));
+ const known=n=>Number.isSafeInteger(n)&&n>=0;
+ for(const [k,n] of Object.entries(action.cost||{})){if(k==="gearGold")continue;if(!known(n))return fail("unknown");cost[k]=n}
+ function allocate(needs){
+  const plan=planChests(allowChests?pool:[],needs);
+  if(!plan.complete)return null;
+  for(const u of plan.used){const x=openChests(pool,u.id,u.key,u.count);if(!x)return null;pool=x.chests;used.push(u)}
+  return plan.gains;
+ }
+ const kind=action.kind,shard=["ew","aw"].includes(kind)&&typeof action.id==="string",key=shard?kind+":"+action.id:null;
+ if(unlock&&!key)return fail("specific");
+ if(key){
+  const available=known(remaining[key])?remaining[key]:0,upgrade=cost[kind]??0,need=unlock+upgrade;
+  // Existing specific shards first. Open matching specific chests only for
+  // this milestone; prefer them over universal shards, as in the dashboard.
+  let have=available;
+  if(allowChests&&have<need){
+   const p=planChests(pool,{[key]:need-have});
+   for(const u of p.used){const x=openChests(pool,u.id,u.key,u.count);if(!x)return fail("unknown");pool=x.chests;used.push(u);have+=x.amount}
+  }
+  if(have<unlock)return fail("specific");
+  const applied=Math.min(upgrade,have-unlock);
+  remaining[key]=have-unlock-applied;cost[kind]=upgrade-applied;
+ }
+ const needs={};
+ for(const k of new Set([...Object.keys(cost),...(reserve?["ew"]:[])])){
+  const amount=(cost[k]||0)+(k==="ew"?reserve:0);
+  if(!amount)continue;
+  if(!known(stock[k]))return fail("data");
+  const n=Math.max(0,amount-stock[k]);if(n)needs[k]=n;
+ }
+ const gains=allocate(needs);if(!gains)return fail("funds");
+ for(const [k,n] of Object.entries(gains)){if(!known(stock[k])||!known(stock[k]+n)||stock[k]+n>chestLimit)return fail("data");credits[k]=n}
+ const balance={...stock};for(const [k,n] of Object.entries(credits))balance[k]+=n;
+ for(const [k,n] of Object.entries(cost)){if(n){if(!known(balance[k])||balance[k]<n)return fail("funds");balance[k]-=n}}
+ if(reserve&&(!known(balance.ew)||balance.ew<reserve))return fail("funds");
+ const ceramic=stock.gearCeramic,held=known(ceramic)&&known(converted)?Math.min(ceramic,converted):0;
+ const fromConversion=Math.min(held,Math.max(0,(cost.gearCeramic||0)-((ceramic||0)-held+(credits.gearCeramic||0))));
+ return {ok:true,cost,credits,used,chests:pool,specific:remaining,balance,converted:held-fromConversion,fromConversion};
+}
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
  const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.23",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
+root.LWInventory={version:"1.14.24",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,openChests};
 })(globalThis);
