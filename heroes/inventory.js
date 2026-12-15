@@ -576,6 +576,34 @@ function armamentBreakthrough(tier,piece,percent){
  if(!armamentTierRemaining(tier,piece,percent))return null;
  return (piece===4&&percent===0)||(piece===3&&percent===100)?armamentTierTotals[tier][4]:null;
 }
+// Overlord reference curves, LW Spy / Alliance Center, 2026-12-16.
+// Training checkpoints: avoid inventing individual level costs where only aggregates are verified.
+const overlordSkillCumulative=Object.freeze([0,0,1000,2000,3500,5000,8000,13000,20000,29000,40000,53000,68000,85000,105000,128000,154000,183000,215000,250000,288000,329000,373000,420000,470000,525000,585000,650000,720000,795000,875000,975000,1075000,1175000,1275000,1375000,1475000,1575000,1675000,1775000,1875000]);
+const overlordBondCheckpoints=Object.freeze([0,10,20,40,60,90,120,170,220,295,370,465,565,690,815,965,1115,1315,1515,1765,2015,2315,2615,2965,3315]);
+const overlordTrainingCheckpoints=Object.freeze([[0,0],[38000,180],[100000,600],[196000,1280],[340000,2200],[536000,3380],[780000,4800],[1076000,6480],[1420000,8400],[1816000,10580],[2260000,13000],[2752000,15680],[3292000,18570],[3892000,21570],[4492000,24570],[5092000,27570],[5692000,30570]]);
+function overlordPromotionCost(from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>60)return null;
+ let sum=0;for(let n=from;n<to;n++)sum+=[10,20,40,80,120,200][Math.floor(n/10)];
+ return sum;
+}
+function overlordSkillCost(from,to){
+ return Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=40?overlordSkillCumulative[to]-overlordSkillCumulative[from]:null;
+}
+function overlordBondCost(from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>120)return null;
+ let sum=0;for(let n=from;n<to;n++){const i=Math.floor(n/5);sum+=(overlordBondCheckpoints[i+1]-overlordBondCheckpoints[i])/5}
+ return sum;
+}
+function overlordTrainingCost(from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>800||from%50||to%50)return null;
+ const a=overlordTrainingCheckpoints[from/50],b=overlordTrainingCheckpoints[to/50];
+ return {overlordGuide:b[0]-a[0],overlordCert:b[1]-a[1]};
+}
+function overlordReferenceCost(kind,from,to){
+ if(kind==="training")return overlordTrainingCost(from,to);
+ const fn={promotion:overlordPromotionCost,bond:overlordBondCost,skill:overlordSkillCost}[kind],key={promotion:"overlordShard",bond:"overlordBond",skill:"overlordSkill"}[kind];
+ if(!fn)return null;const n=fn(from,to);return n===null?null:{[key]:n};
+}
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
  // XP is balanced within a squad; the main DPS only breaks equal-level ties.
@@ -678,5 +706,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierSteps,armamentTierRange,armamentTierReach,armamentTierRemaining,armamentBreakthrough,armamentVerifiedNext,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierSteps,armamentTierRange,armamentTierReach,armamentTierRemaining,armamentBreakthrough,armamentVerifiedNext,overlordPromotionCost,overlordSkillCost,overlordBondCost,overlordTrainingCost,overlordReferenceCost,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
