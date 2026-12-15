@@ -1027,7 +1027,7 @@ function strategyTargetPanel(q){
  const exchange=ch?.complete?api.applyTargetPlan(state.squads,squadIndex,target):null;
  if(exchange?.error)html+='<p class="warn">'+t("Plusieurs escouades contiennent déjà ce héros. Corrige les doublons avant de poursuivre.")+'</p>';
  else if(exchange?.moves?.length)html+='<div class="roster-transfer-preview"><b>'+t("Échanges automatiques lors de l’application")+'</b>'+exchange.moves.map(m=>'<small>T'+(m.team+1)+' : '+label(m.outgoing)+' → '+(m.incoming?label(m.incoming):t("Emplacement libre"))+'</small>').join("")+'</div>';
- const plannedConflicts=conflicts.filter(c=>p.targets[c.team]?.includes(c.id)&&!exchange?.moves?.some(m=>m.team===c.team&&m.outgoing===c.id));
+ const plannedConflicts=conflicts.filter(c=>p.targets[c.team]?.includes(c.id));
  if(plannedConflicts.length)html+='<p class="warn">'+t("Héros également présent ou prévu dans une autre escouade")+' : '+plannedConflicts.map(c=>label(c.id)+' (T'+(c.team+1)+')').join(", ")+'</p>';
  if(target.some(id=>id&&!findHero(id)))html+='<p class="warn">'+t("La cible comporte un héros non renseigné : ajoute sa fiche avant de calculer sa progression.")+'</p>';
  const promos=target.filter(id=>["sarah","scarlett"].includes(id)&&findHero(id)?.rank!=="UR");
