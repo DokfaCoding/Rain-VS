@@ -376,12 +376,13 @@ function strategyMilestone(ids,gear,prefs,opts={}){
 
 
 // Allocation engine: only current T1-T3; future formations remain a separate simulation.
-const budgetKeys=["gearOre","gearGold","gearCeramic","gearBP","gearMythicBP"];
+// Gold is deliberately not a tracked or blocking equipment resource.
+const budgetKeys=["gearOre","gearCeramic","gearBP","gearMythicBP"];
 function progressValue(v){if(v?.rank==="UR"&&v.level<40&&Number.isInteger(v.level)&&v.level>=0)return v.level;return gearValue(v)}
 function costBetween(costFn,v,target){
  const n=progressValue(v);if(n===null||target<=n)return null;
  const c=costFn("UR",v.level,Math.min(40,target),v.level===40?v.step:0,Math.max(0,target-40));
- return c&&budgetKeys.every(k=>Number.isFinite(c[k])&&c[k]>=0)?c:null;
+ return c&&budgetKeys.every(k=>Number.isFinite(c[k])&&c[k]>=0)?Object.fromEntries(budgetKeys.map(k=>[k,c[k]])):null;
 }
 function budgetCheck(cost,stock){
  const missing={},unknown=[];
@@ -925,5 +926,5 @@ function ewReserveForecast({stock=null,weekly=null,days=null,minCost,idealCost,o
  return result;
 }
 
-root.LWStrategy=Object.freeze({version:"1.14.3",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
+root.LWStrategy=Object.freeze({version:"1.14.10",ewPlanningSquads,ewAdvancedSecondary,ewThird30,ewCore30,ewCoreStatus,ewAwakeningMilestone,ewSquadWave,ewAllocation,ewSquadCounts,ewFirstWave,ewMissile30,ewMissilePlan,ewTankPlan,ewT2Opportunity,ewReserveForecast,ewOrders,ewMilestones,ewOrientations,ewReference,ewLocalMilestone,phases,composition,defense,order,gearValue,milestone,gate,permissions,frontline,sarahSkills,scarlettSkills,rosterKey,normalizePreferences,card41Context,selectedFront,automaticSquad,reserveBlueprints,normalizeTarget,editTarget,presets,targetChanges,targetConflicts,factionOf,rankedPresets,recommendedPlacement,applyTargetPlan,gearExchange,transitionExchanges,validPriorityOrder,validRoleOrder,strategyOrder,prioritySeed,movePriority,strategyMilestone,nextGearAction,simulateGearProgress,budgetCheck,gearForecasts});
 })(globalThis);
