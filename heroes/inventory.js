@@ -93,6 +93,26 @@ function readGlyphs(p,w,h){
 }
 
 // Observed income is an estimate, never a new stock or a spending entry.
+// A correction preserves the detection timestamp and the original stock action.
+function cleanSpendTiming(raw,detectedAt){
+ const limit=Date.parse(detectedAt),date=x=>typeof x==="string"&&x.length<=40&&Number.isFinite(Date.parse(x))?Date.parse(x):null;
+ if(!Number.isFinite(limit)||!raw||typeof raw!=="object")return null;
+ const at=date(raw.at),after=date(raw.after),through=date(raw.through);
+ if(at!==null&&at<=limit)return {at:new Date(at).toISOString()};
+ if(after!==null&&through!==null&&after<through&&through<=limit)return {after:new Date(after).toISOString(),through:new Date(through).toISOString()};
+ return null;
+}
+function reviseSpending(entry,{heroUsed, timing}={}){
+ if(!entry||!entry.actual||!entry.planned)return null;
+ const next={...entry,actual:{...entry.actual}};
+ const key=["grade","ew","aw"].includes(entry.kind)?Object.keys(entry.planned).find(k=>["UR","SSR","SR","ew","aw"].includes(k)&&entry.planned[k]>0):null;
+ if(heroUsed!==undefined){
+  if(!key||entry.actual[key]!==null||!Number.isSafeInteger(heroUsed)||heroUsed<0||heroUsed>entry.planned[key])return null;
+  next.heroUsed=heroUsed;next.actual[key]=entry.planned[key]-heroUsed;
+ }
+ if(timing!==undefined){if(timing===null)delete next.timing;else{const clean=cleanSpendTiming(timing,entry.at);if(!clean)return null;next.timing=clean}}
+ return next;
+}
 function observedIncome(snapshots,spending,k){
  const out={periods:[],count:0,days:0,min:0,max:0,weeklyMin:null,weeklyMax:null,forecast:null};
  if(k==="gearGold")return out;
@@ -109,7 +129,12 @@ function observedIncome(snapshots,spending,k){
   const at=Date.parse(e?.at);if(!Number.isFinite(at)||!Object.hasOwn(e?.actual||{},k))continue;
   const n=e.actual[k];if(n===0)continue;
   const sig=JSON.stringify([at,e.kind,e.id,e.i,e.slot,e.from,e.target,e.source,n]);
-  if(seen.has(sig))continue;seen.add(sig);expenses.push({at,n,uncertain:e.source==="report"||e.mode==="updated"});
+  if(seen.has(sig))continue;seen.add(sig);
+  const timing=cleanSpendTiming(e.timing,e.at);
+  if(timing?.at)expenses.push({point:Date.parse(timing.at),n});
+  else if(timing)expenses.push({after:Date.parse(timing.after),through:Date.parse(timing.through),n});
+  else if(e.source==="report"||e.mode==="updated")expenses.push({after:-Infinity,through:at,n,uncertain:true});
+  else expenses.push({point:at,n});
  }
  for(let i=1;i<rows.length;i++){
   const a=rows[i-1],b=rows[i],days=(b.at-a.at)/86400000;
@@ -118,8 +143,10 @@ function observedIncome(snapshots,spending,k){
   if(a.conflict||b.conflict){p.status="conflict";continue}
   if(k==="gearCeramic"&&!!a.value.converted!==!!b.value.converted){p.status="scope";continue}
   for(const e of expenses){
-   if(e.at<=a.at||e.at>b.at)continue;
-   if(e.uncertain||!Number.isSafeInteger(e.n)||e.n<0){p.status="spending";break}
+   let contained;
+   if(e.point!==undefined){if(e.point<=a.at||e.point>b.at)continue;contained=true}
+   else{if(e.through<=a.at||e.after>=b.at)continue;contained=e.after>=a.at&&e.through<=b.at&&!e.uncertain}
+   if(!contained||!Number.isSafeInteger(e.n)||e.n<0){p.status="spending";break}
    p.spent+=e.n;
   }
   if(p.status!=="ok")continue;
@@ -134,5 +161,5 @@ function observedIncome(snapshots,spending,k){
  }
  return out;
 }
-root.LWInventory={version:"1.14.14",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome};
+root.LWInventory={version:"1.14.16",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,cleanSpendTiming,reviseSpending};
 })(globalThis);
