@@ -522,6 +522,27 @@ function armamentBaseReach(from,stock,limit=401){
  }
  return {end,spent:armamentBaseRange(from,end),remaining:left,next:end<401?armamentBaseSteps[end]:null};
 }
+// LW Spy, config-derived per-piece totals and separate breakthroughs.
+// These aggregates are not used to invent individual percent costs.
+const armamentTierTotals=Object.freeze([
+ armamentBaseTotals,
+ [[2970000,2040,3200000],[2970000,2040,3200000],[2970000,2040,3200000],[2970000,2040,3200000],[140000,225,3200000]],
+ [[2450000,2250,3600000],[2450000,2250,3600000],[2940000,2250,3600000],[2940000,2250,3600000],[160000,250,3600000]],
+ [[2940000,2500,4000000],[2940000,2500,4000000],[2940000,2500,4000000],[2940000,2500,4000000],[180000,275,4000000]],
+ [[3528000,3000,4800000],[3528000,3000,4800000],[3528000,3000,4800000],[3528000,3000,4800000],[200000,300,4800000]]
+].map((rows,i)=>i===0?rows:Object.freeze(rows.map(([armMaterial,armCore,oil])=>Object.freeze({armMaterial,armCore,oil})))));
+function armamentTierRemaining(tier,piece,percent){
+ const rows=armamentTierTotals[tier];
+ if(!Number.isInteger(tier)||!rows||!Number.isInteger(piece)||piece<0||piece>4||!Number.isInteger(percent)||percent<0||percent>100||(tier>=2&&percent%2)||(piece===4&&percent!==0&&percent!==100))return null;
+ if(tier===0)return {cost:armamentBaseRange(armamentBaseIndex(piece,percent),401),exact:true};
+ const start=piece+(percent>0?1:0),cost={armMaterial:0,armCore:0,oil:0};
+ for(const row of rows.slice(start))for(const k of Object.keys(cost))cost[k]+=row[k];
+ return {cost,exact:percent===0||percent===100};
+}
+function armamentBreakthrough(tier,piece,percent){
+ if(!armamentTierRemaining(tier,piece,percent))return null;
+ return (piece===4&&percent===0)||(piece===3&&percent===100)?armamentTierTotals[tier][4]:null;
+}
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
  // XP is balanced within a squad; the main DPS only breaks equal-level ties.
@@ -624,5 +645,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierRemaining,armamentBreakthrough,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
