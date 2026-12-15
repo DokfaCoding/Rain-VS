@@ -426,6 +426,37 @@ function droneReach(from,segment,cap,stock){
  const next=level<cap?{droneParts:Math.max(0,droneLevels[level].droneParts/5-remaining.droneParts),droneData:Math.max(0,droneLevels[level].droneData/5-remaining.droneData)}:null;
  return {level,segment:step,spent,remaining,next,criticalPossible,nextCriticalPossible:level<cap&&droneCriticalPossible(level)};
 }
+// Combat Boost EXP from current level to next, detailed reference:
+// https://www.lastwar-guide.org/calculators/drone-combat-boost
+// LW Spy cumulative total differs by 50,000 XP in the 775–800 band.
+const combatBoostXP=[0,...Array.from({length:899},(_,i)=>{
+ const n=i+1;
+ if(n<80)return Math.max(1000,n*100);
+ if(n<160)return 12000+(n-80)*200;
+ if(n<240)return 36000+(n-160)*300;
+ if(n<400)return 66000+(n-240)*400;
+ if(n<560)return 140000+(n-400)*500;
+ if(n<790)return Math.min(626000,320000+(n-560)*3000);
+ if(n<800)return 650000;
+ return 700000+Math.floor((n-800)/5)*50000;
+})];
+const combatBoostMilestones=[10,150,300,450,600,750,900];
+function combatBoostCost(from,to,invested=0){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<1||to<from||to>900||!Number.isSafeInteger(invested)||invested<0||(from===900?invested!==0:invested>=combatBoostXP[from]))return null;
+ return to===from?0:combatBoostXP.slice(from,to).reduce((a,b)=>a+b,0)-invested;
+}
+function combatBoostStage(level){
+ if(!Number.isInteger(level)||level<1||level>900)return null;
+ const stage=combatBoostMilestones.filter(n=>n<=level).length;
+ return {stage,presets:Math.min(4,stage),skillBoost:Math.max(0,Math.min(5,stage-1)),next:combatBoostMilestones.find(n=>n>level)??null};
+}
+function combatBoostReach(from,invested,stock){
+ if(combatBoostCost(from,from,invested)===null||!Number.isSafeInteger(stock)||stock<0||stock>1e12)return null;
+ let level=from,progress=invested,left=stock;
+ while(level<900&&left>=combatBoostXP[level]-progress){left-=combatBoostXP[level]-progress;level++;progress=0}
+ if(level<900){progress+=left;left=0}
+ return {level,progress,spent:stock-left,remaining:left,...combatBoostStage(level)};
+}
 function heroXpNext(teams,heroes,hq){
  if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
  // XP is balanced within a squad; the main DPS only breaks equal-level ties.
@@ -528,5 +559,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
