@@ -114,6 +114,13 @@ function reviseSpending(entry,{heroUsed, timing}={}){
  return next;
 }
 function rareIncome(k){return k==="aw"||k==="gearMythicBP"}
+function parseMonthlyEstimate(value){
+ if(typeof value==="string"){const t=value.trim();if(t==="")return null;if(!/^\d+(?:[.,]\d+)?$/.test(t))return undefined;value=Number(t.replace(",","."))}
+ return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=1e12?value:undefined;
+}
+function monthlyEstimateRate(value){
+ const n=parseMonthlyEstimate(value);return typeof n==="number"?n*84/365.2425:null;
+}
 function validIncomeMonth(month,now=new Date()){
  if(typeof month!=="string"||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month<"2000-01")return false;
  const current=String(now.getFullYear()).padStart(4,"0")+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -191,7 +198,7 @@ function cleanChests(raw,keys){
   const options={};for(const [k,n] of Object.entries(x.options||{}))if(allowed.has(k)&&Number.isSafeInteger(n)&&n>0&&n<=chestLimit&&n*Math.max(1,x.count)<=chestLimit)options[k]=n;
   // Reject malformed definitions, not just individual rewards (which would alter flexibility).
   if(!Object.keys(options).length||Object.keys(options).length!==Object.keys(x.options||{}).length)continue;
-  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options,...(["specificEW","mixedSpecific","universalDual","universalTriple","specificAwS6","overlordSkills"].includes(x.family)?{family:x.family,...(Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=5?{tier:x.tier}:{})}:{})});
+  seen.add(x.id);list.push({id:x.id,name:x.name.trim().slice(0,100),count:x.count,options,...(["specificEW","mixedSpecific","universalDual","universalTriple","specificAwS6","overlordSkills"].includes(x.family)?{family:x.family,...(Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=5?{tier:x.tier}:{}),...(/^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/.test(x.roman||"")?{roman:x.roman}:{})}:{})});
   if(list.length>=100)break;
  }
  return list;
@@ -257,5 +264,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.21",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
+root.LWInventory={version:"1.14.22",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,openChests};
 })(globalThis);
