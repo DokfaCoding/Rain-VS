@@ -413,12 +413,39 @@ function vsDailyCalculate(day,season,counts,settings,overrides={},already=0){
  if(!Number.isSafeInteger(total+already))return null;
  return {rows:results,total,combined:total+already,remaining:Math.max(0,p.goal-total-already),surplus:Math.max(0,total+already-p.goal),partial};
 }
-function vsFinishQuantity(row,remaining){if(!row||!Number.isFinite(row.rate)||row.rate<=0||!Number.isSafeInteger(remaining)||remaining<=0)return null;const blocks=Math.ceil(remaining/row.rate),quantity=blocks*row.unit;if(!Number.isSafeInteger(quantity))return null;return {quantity,points:Math.floor(blocks*row.rate),excess:Math.floor(blocks*row.rate)-remaining}}
+function vsFinishQuantity(row,remaining){
+ if(!row||!Number.isFinite(row.rate)||row.rate<=0||!Number.isSafeInteger(remaining)||remaining<=0)return null;
+ const n=row.n??0,oldBlocks=Math.floor(n/row.unit),oldScore=Math.floor(oldBlocks*row.rate),target=oldScore+remaining;
+ let blocks=Math.max(oldBlocks,Math.ceil(target/row.rate));if(!Number.isSafeInteger(blocks))return null;
+ if(Math.floor(blocks*row.rate)<target)blocks++;
+ if(blocks>oldBlocks&&Math.floor((blocks-1)*row.rate)>=target)blocks--;
+ const quantity=blocks*row.unit-n,points=Math.floor(blocks*row.rate)-oldScore;
+ if(!Number.isSafeInteger(quantity)||quantity<0||n+quantity>1e12||!Number.isSafeInteger(points)||points<remaining)return null;
+ return {quantity,points,excess:points-remaining};
+}
+// Exact two-action combinations with integer points per scoring block.
+// Unconstrained quantities: not an inventory/priority optimizer.
+function vsExactPairs(rows,remaining,limit=3){
+ if(!Number.isSafeInteger(remaining)||remaining<=0)return [];
+ const target=BigInt(remaining),out=[];
+ const eligible=rows.filter(r=>r.k!=="diamond"&&Number.isSafeInteger(r.rate)&&r.rate>0&&Number.isSafeInteger(r.unit)&&r.unit>0);
+ const egcd=(a,b)=>{let x=1n,y=0n,u=0n,v=1n;while(b){const q=a/b;[a,b]=[b,a%b];[x,u]=[u,x-q*u];[y,v]=[v,y-q*v]}return [a,x,y]};
+ for(let i=0;i<eligible.length;i++)for(let j=i+1;j<eligible.length;j++){
+  const a=eligible[i],b=eligible[j],A=BigInt(a.rate),B=BigInt(b.rate),[g,x]=egcd(A,B);
+  if(target%g!==0n)continue;const step=B/g,k=((x*(target/g))%step+step)%step;
+  // Require both actions to make a positive contribution.
+  const k1=k===0n?step:k,l=(target-A*k1)/B;if(l<=0n||A*k1+B*l!==target)continue;
+  const qa=k1*BigInt(a.unit)-BigInt((a.n??0)%a.unit),qb=l*BigInt(b.unit)-BigInt((b.n??0)%b.unit);
+  if(qa<=0n||qb<=0n||qa+BigInt(a.n??0)>1000000000000n||qb+BigInt(b.n??0)>1000000000000n)continue;
+  out.push([{k:a.k,quantity:Number(qa)},{k:b.k,quantity:Number(qb)}]);if(out.length>=limit)return out;
+ }
+ return out;
+}
 function openChests(chests,id,key,count){
  if(!Number.isSafeInteger(count)||count<=0||key==="gearGold")return null;
  const c=(chests||[]).find(x=>x.id===id),unit=c?.options?.[key];
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.27",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.27",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
