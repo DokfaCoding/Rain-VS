@@ -351,6 +351,7 @@ function vsScore(action,day,season,hq,settings){
  if(!vsEligible(action,day,season,hq))return null;
  const points=vsRates(settings);
  let total=0;for(const k of vsActionKeys(action)){
+  if(k==="xp"){const row=vsDefs.xp,rate=vsDailyRate(row,settings);if(rate===null)return null;total+=Math.floor(Math.floor((action.cost?.xp||0)/row.unit)*rate);continue}
   if(!Object.hasOwn(points,k))return null;
   const n=(action.cost?.[k]||0)+(k===action.kind?(action.specific||0):0);total+=n*points[k];
  }return Number.isSafeInteger(total)?total:null;
@@ -375,6 +376,35 @@ function vsCalculator(counts,settings,day,season,hq,already=0){
 // XP cost indexed by current level (1 through 174).
 const heroXP=[0,...Array.from({length:21},(_,i)=>(i+1)*100),2300,2700,3200,3900,4600,5500,6600,8000,9500,12000,14000,17000,20000,24000,29000,35000,41000,49000,59000,71000,85000,110000,130000,150000,180000,220000,260000,310000,370000,440000,530000,630000,760000,910000,1100000,1400000,1600000,1900000,2100000,2300000,2500000,2800000,3100000,3400000,3700000,4100000,4500000,4900000,5400000,5900000,6500000,7200000,7900000,8700000,9500000,11000000,12000000,13000000,13000000,14000000,14000000,15000000,16000000,17000000,17000000,18000000,19000000,20000000,21000000,22000000,23000000,24000000,26000000,27000000,28000000,30000000,31000000,33000000,...Array.from({length:32},(_,i)=>35000000+i*2000000),...Array.from({length:18},(_,i)=>100000000+i*5000000),...Array.from({length:15},(_,i)=>200000000+i*15000000),...Array.from({length:10},(_,i)=>435000000+i*25000000)];
 function heroXpCost(from,to){return Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=175?heroXP.slice(from,to).reduce((a,b)=>a+b,0):null}
+// A goal can exceed the current HQ cap, but only accessible levels are scheduled.
+function heroXpGoal(level,goal,hq,progress=null){
+ const valid=n=>Number.isInteger(n)&&n>=1&&n<=175;
+ if(!valid(level)||!valid(goal)||!Number.isInteger(hq)||hq<1||hq>35||level>hq*5)return null;
+ const target=Math.min(goal,hq*5);
+ if(target<=level)return {target:level,cost:0,total:goal>level?heroXpCost(level,goal):0,locked:goal>level};
+ const next=heroXpCost(level,level+1);
+ if(progress!==null&&(!Number.isSafeInteger(progress)||progress<0||progress>=next))return null;
+ const invested=progress??0;
+ return {target,cost:heroXpCost(level,target)-invested,total:heroXpCost(level,goal)-invested,locked:goal>target,upperBound:progress===null};
+}
+function heroXpNext(teams,heroes,hq){
+ if(!Number.isInteger(hq)||hq<1||hq>35)return {status:"unknown",reason:"hq"};
+ const seen=new Set();let waiting=false;
+ for(let t=0;t<Math.min(3,teams.length);t++){
+  const candidates=[];
+  for(const id of teams[t]?.slots||[]){
+   if(!id||seen.has(id))continue;seen.add(id);const h=heroes[id];if(!h)continue;
+   if(h.goal===null)continue;const goal=h.goal??hq*5;
+   if(!Number.isInteger(h.level)||h.levelEstimated||h.level>hq*5){candidates.push({id,team:t+1,status:"unknown",reason:"level"});continue}
+   if(h.level>=Math.min(goal,hq*5)){if(goal>hq*5)waiting=true;continue}
+   const target=Math.min(Math.min(goal,hq*5),Math.floor(h.level/5)*5+5),cost=heroXpGoal(h.level,target,hq,h.progress??null);
+   if(!cost){candidates.push({id,team:t+1,status:"unknown",reason:"progress"});continue}
+   candidates.push({id,team:t+1,status:"next",from:h.level,target,cost:{xp:cost.cost},upperBound:cost.upperBound,priority:h.priority??5,wave:Math.floor(h.level/5)});
+  }
+  if(candidates.length){const unknown=candidates.find(a=>a.status==="unknown");if(unknown)return unknown;return candidates.sort((a,b)=>a.wave-b.wave||a.priority-b.priority||a.from-b.from)[0]}
+ }
+ return {status:waiting?"waiting":"complete"};
+}
 // Each row: key, French label, English label, points per scoring block, block size,
 // category-specific research, minimum season (null = no known season restriction).
 const vsDefs={};
@@ -457,5 +487,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.28",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
