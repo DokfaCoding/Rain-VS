@@ -616,8 +616,8 @@ function overlordSkillCaps(rank){
  if(!Number.isInteger(rank)||rank<0||rank>60)return null;
  return overlordSkillUnlocks.map((xs,i)=>{if(i===3&&rank<17)return 0;const n=xs.filter(x=>rank>=x).length;return i===3?(n===4?40:15+5*n):(n===6?40:5+5*n)});
 }
-function overlordSkillPlan(rank,levels,stock,secondary=15){
- const caps=overlordSkillCaps(rank);if(!caps||!Array.isArray(levels)||levels.length!==4||!levels.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=caps[i]&&(caps[i]===0?v===0:v>=1))||!Number.isSafeInteger(stock)||stock<0||![15,20].includes(secondary))return null;
+function overlordSkillPlan(rank,levels,stock,secondary=15,armorTarget=40){
+ const caps=overlordSkillCaps(rank);if(!caps||!Array.isArray(levels)||levels.length!==4||!levels.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=caps[i]&&(caps[i]===0?v===0:v>=1))||!Number.isSafeInteger(stock)||stock<0||![15,20].includes(secondary)||![35,40].includes(armorTarget))return null;
  const next=levels.slice(),steps=[];let left=stock,blocked=null;
  const waves=[[10,[2,1,3,0]],[15,[2,1]],[20,[2,1]],[25,[2,1]],[15,[3,0]],[30,[2,1]],...(secondary===20?[[20,[3,0]]]:[]),[40,[1]],[40,[2]]];
  // Secondary skills are held until both priority skills are maxed, at which point spending is optional.
@@ -627,7 +627,7 @@ function overlordSkillPlan(rank,levels,stock,secondary=15){
    if(target===20&&ids[0]===3&&(next[1]<30||next[2]<30))continue;
    if(target===40&&i===1&&(rank<55||next[2]<30))continue;
    if(target===40&&i===2&&(rank<60||next[1]<40))continue;
-   const goal=Math.min(target,caps[i]);while(next[i]<goal){
+   const goal=Math.min(target,caps[i],target===40&&i===1&&rank<60?armorTarget:40);while(next[i]<goal){
     const from=next[i],cost=overlordSkillCost(from,from+1);if(cost===null)return null;
     if(cost>left){blocked={skill:i+1,from,to:from+1,cost,missing:cost-left};return {levels:next,steps,spent:stock-left,remaining:left,blocked,caps}}
     next[i]++;left-=cost;steps.push({skill:i+1,from,to:from+1,cost});
