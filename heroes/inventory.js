@@ -589,15 +589,74 @@ function overlordPromotionCost(from,to){
 function overlordSkillCost(from,to){
  return Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=40?overlordSkillCumulative[to]-overlordSkillCumulative[from]:null;
 }
+// Bond costs: five-level checkpoints; level 51 is 15, remaining 52–55 are 20.
 function overlordBondCost(from,to){
  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>120)return null;
- let sum=0;for(let n=from;n<to;n++){const i=Math.floor(n/5);sum+=(overlordBondCheckpoints[i+1]-overlordBondCheckpoints[i])/5}
+ let sum=0;for(let n=from+1;n<=to;n++){const i=Math.floor((n-1)/5);sum+=n===51?15:n>=52&&n<=55?20:(overlordBondCheckpoints[i+1]-overlordBondCheckpoints[i])/5}
  return sum;
 }
+// Alliance Center 20-level bands agree with LW Spy 50-level checkpoints through 540.
+// Individual levels 541–600 remain unknown except for the exact checkpoint intervals.
+function overlordTrainingStep(n){
+ if(!Number.isInteger(n)||n<1||n>800)return null;
+ if(n>=541&&n<=600)return null;
+ const band=Math.floor((n-1)/20),guide=n>600?12000:band<5?600+200*band:1600+400*(band-5),cert=n>600?300:10*(band+1);
+ return {overlordGuide:guide,overlordCert:n%5===0?cert:0};
+}
 function overlordTrainingCost(from,to){
- if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>800||from%50||to%50)return null;
- const a=overlordTrainingCheckpoints[from/50],b=overlordTrainingCheckpoints[to/50];
- return {overlordGuide:b[0]-a[0],overlordCert:b[1]-a[1]};
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>800)return null;
+ if(from===to)return {overlordGuide:0,overlordCert:0};
+ if(from%50===0&&to%50===0){const a=overlordTrainingCheckpoints[from/50],b=overlordTrainingCheckpoints[to/50];return {overlordGuide:b[0]-a[0],overlordCert:b[1]-a[1]}}
+ const cost={overlordGuide:0,overlordCert:0};
+ for(let n=from+1;n<=to;n++){const x=overlordTrainingStep(n);if(!x)return null;cost.overlordGuide+=x.overlordGuide;cost.overlordCert+=x.overlordCert}
+ return cost;
+}
+const overlordSkillUnlocks=Object.freeze([[3,13,23,33,43,53],[5,15,25,35,45,55],[10,20,30,40,50,60],[27,37,47,57]].map(Object.freeze));
+function overlordSkillCaps(rank){
+ if(!Number.isInteger(rank)||rank<0||rank>60)return null;
+ return overlordSkillUnlocks.map((xs,i)=>{if(i===3&&rank<17)return 0;const n=xs.filter(x=>rank>=x).length;return i===3?(n===4?40:15+5*n):(n===6?40:5+5*n)});
+}
+function overlordSkillPlan(rank,levels,stock,secondary=15){
+ const caps=overlordSkillCaps(rank);if(!caps||!Array.isArray(levels)||levels.length!==4||!levels.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=caps[i]&&(caps[i]===0?v===0:v>=1))||!Number.isSafeInteger(stock)||stock<0||![15,20].includes(secondary))return null;
+ const next=levels.slice(),steps=[];let left=stock,blocked=null;
+ const waves=[[10,[2,1,3,0]],[15,[2,1]],[20,[2,1]],[25,[2,1]],[15,[3,0]],[30,[2,1]],...(secondary===20?[[20,[3,0]]]:[]),[40,[1]],[40,[2]]];
+ // Secondary skills are held until both priority skills are maxed, at which point spending is optional.
+ for(const [target,ids] of waves){
+  for(const i of ids){
+   if(target===15&&ids[0]===3&&(next[1]<25||next[2]<25))continue;
+   if(target===20&&ids[0]===3&&(next[1]<30||next[2]<30))continue;
+   if(target===40&&i===1&&(rank<55||next[2]<30))continue;
+   if(target===40&&i===2&&(rank<60||next[1]<40))continue;
+   const goal=Math.min(target,caps[i]);while(next[i]<goal){
+    const from=next[i],cost=overlordSkillCost(from,from+1);if(cost===null)return null;
+    if(cost>left){blocked={skill:i+1,from,to:from+1,cost,missing:cost-left};return {levels:next,steps,spent:stock-left,remaining:left,blocked,caps}}
+    next[i]++;left-=cost;steps.push({skill:i+1,from,to:from+1,cost});
+   }
+  }
+ }
+ return {levels:next,steps,spent:stock-left,remaining:left,blocked,caps};
+}
+function overlordBondCap(levels){
+ if(!Array.isArray(levels)||levels.length!==3||!levels.every(n=>Number.isInteger(n)&&n>=0&&n<=800))return null;
+ return Math.min(120,Math.floor(Math.min(...levels)/50)*10);
+}
+function overlordTrainingPlan(levels,bond,stock){
+ const bc=overlordBondCap(levels);if(bc===null||!Number.isInteger(bond)||bond<0||bond>120||!stock||!["overlordGuide","overlordCert"].every(k=>Number.isSafeInteger(stock[k])&&stock[k]>=0))return null;
+ const next=levels.slice(),left={overlordGuide:stock.overlordGuide,overlordCert:stock.overlordCert},steps=[];let reason=null;
+ while(true){
+  const min=Math.min(...next),cap=Math.min(800,(Math.floor(min/50)+1)*50);
+  // Affinity requirement to begin a new 50-level band. The >600 thresholds are not independently validated.
+  const gate=min>=600?null:min<50?0:(Math.floor(min/50)-1)*10+1;
+  if(gate===null){reason="lateGate";break}
+  if(bond<gate){reason="bond";break}
+  const candidates=[0,1,2].filter(i=>next[i]<cap).sort((a,b)=>next[a]-next[b]||a-b);
+  if(!candidates.length){reason="cap";break}
+  let choice=null;
+  for(const i of candidates){const c=overlordTrainingStep(next[i]+1);if(c&&c.overlordGuide<=left.overlordGuide&&c.overlordCert<=left.overlordCert){choice={i,c};break}}
+  if(!choice){reason=candidates.some(i=>!overlordTrainingStep(next[i]+1))?"unknownCost":"stock";break}
+  const {i,c}=choice,from=next[i]++;for(const k of Object.keys(left))left[k]-=c[k];steps.push({track:i,from,to:from+1,...c});
+ }
+ return {levels:next,steps,spent:{overlordGuide:stock.overlordGuide-left.overlordGuide,overlordCert:stock.overlordCert-left.overlordCert},remaining:left,reason};
 }
 function overlordReferenceCost(kind,from,to){
  if(kind==="training")return overlordTrainingCost(from,to);
@@ -706,5 +765,5 @@ function openChests(chests,id,key,count){
  if(!c||!Number.isSafeInteger(unit)||unit<=0||count>c.count||count*unit>chestLimit)return null;
  return {chests:chests.map(x=>x.id===id?{...x,count:x.count-count}:x),key,amount:count*unit};
 }
-root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierSteps,armamentTierRange,armamentTierReach,armamentTierRemaining,armamentBreakthrough,armamentVerifiedNext,overlordPromotionCost,overlordSkillCost,overlordBondCost,overlordTrainingCost,overlordReferenceCost,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
+root.LWInventory={version:"1.14.29",parse,ceramics,locate,cleanBounds,materials,readGlyphs,observedIncome,rareIncome,parseMonthlyEstimate,monthlyEstimateRate,validIncomeMonth,cleanMonthlyIncome,monthlyIncome,cleanSpendTiming,reviseSpending,cleanChests,chestFamilies,chestVersionDefault,chestTemplate,chestPreferredKeys,chestPotential,planChests,planShardChests,planEWChests,forecastFunding,vsBase,vsFirst,vsMax,vsRates,vsCalculator,heroXP,heroXpCost,heroXpGoal,heroXpNext,droneLevels,droneCost,droneCriticalPossible,droneCostHasCritical,droneReach,combatBoostXP,combatBoostMilestones,combatBoostCost,combatBoostStage,combatBoostReach,restrictedAreaRows,restrictedAreaYield,restrictedAreaPower,armamentBaseTotals,armamentBaseSteps,armamentBaseIndex,armamentBaseRange,armamentBaseReach,armamentTierTotals,armamentTierSteps,armamentTierRange,armamentTierReach,armamentTierRemaining,armamentBreakthrough,armamentVerifiedNext,overlordPromotionCost,overlordSkillCost,overlordBondCost,overlordTrainingCost,overlordReferenceCost,overlordSkillCaps,overlordSkillPlan,overlordBondCap,overlordTrainingPlan,vsCompletionKind,vsDailyRows,vsDailyRate,vsDailyCalculate,vsFinishQuantity,vsExactPairs,vsServerDay,vsDayAdd,vsWeekday,cleanVS,vsActionKeys,vsEligible,vsRecommendedDay,vsScore,openChests};
 })(globalThis);
