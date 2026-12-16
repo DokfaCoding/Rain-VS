@@ -641,14 +641,11 @@ function overlordBondCap(levels){
  return Math.min(120,Math.floor(Math.min(...levels)/50)*10);
 }
 function overlordTrainingPlan(levels,bond,stock){
- const bc=overlordBondCap(levels);if(bc===null||!Number.isInteger(bond)||bond<0||bond>120||!stock||!["overlordGuide","overlordCert"].every(k=>Number.isSafeInteger(stock[k])&&stock[k]>=0))return null;
+ const bc=overlordBondCap(levels);if(bc===null||!stock||!["overlordGuide","overlordCert"].every(k=>Number.isSafeInteger(stock[k])&&stock[k]>=0))return null;
  const next=levels.slice(),left={overlordGuide:stock.overlordGuide,overlordCert:stock.overlordCert},steps=[];let reason=null;
  while(true){
   const min=Math.min(...next),cap=Math.min(800,(Math.floor(min/50)+1)*50);
-  // Affinity requirement to begin a new 50-level band. The >600 thresholds are not independently validated.
-  const gate=min>=600?null:min<50?0:(Math.floor(min/50)-1)*10+1;
-  if(gate===null){reason="lateGate";break}
-  if(bond<gate){reason="bond";break}
+  // Training unlocks bond levels, never the reverse. Only the shared 50-level cap and resources limit training.
   const candidates=[0,1,2].filter(i=>next[i]<cap).sort((a,b)=>next[a]-next[b]||a-b);
   if(!candidates.length){reason="cap";break}
   let choice=null;
