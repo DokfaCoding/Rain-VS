@@ -58,6 +58,26 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     t.get_by_text('A <B> & "C"',exact=True).first.wait_for()
     assert snap()==[expected[0],sample]
     assert 'A <B>' in t.inner_text('#status')
+    # Reverse the first result, then follow one alliance through all four weeks.
+    first=expected[0][0][0]
+    t.locator('.match[data-w="0"][data-m="0"] .team').nth(1-first['pick']).click()
+    changed=snap()[0]
+    assert changed[0][0]['winner']==first['loser']
+    assert changed[1][0]['a']['id']==first['loser']['id']
+    assert all(changed[w]!=expected[0][w] for w in range(1,4))
+    tracked=sample['tracked']
+    for w,win in enumerate([True,False,True,False]):
+        week=snap()[0][w]
+        match_index,match=next((i,m) for i,m in enumerate(week) if tracked in (m['a']['id'],m['b']['id']))
+        pick=int((match['a']['id']==tracked)!=win)
+        t.locator(f'.match[data-w="{w}"][data-m="{match_index}"] .team').nth(pick).click()
+    assert '2 victoires / 4' in t.inner_text('#status') and 'Maintien atteint' in t.inner_text('#status')
+    assert t.inner_text('#route').count('(W)')==t.inner_text('#route').count('(L)')==2
+    scenario=snap()
+    sample=scenario[1]
+    t.reload()
+    assert snap()==scenario and 'Maintien atteint' in t.inner_text('#status')
+    print('PASS changed winner, downstream bracket, Diamond W-L-W-L and reload',flush=True)
     t.click('#settings')
     t.fill('[data-name="0"]','One & Two')
     t.click('#apply')
@@ -71,7 +91,17 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     t.goto(base+'heroes/')
     t.wait_for_selector('#view',state='attached')
     assert t.evaluate('typeof brOCRWorker')=='function'
-    assert t.evaluate('brOCRWorker().then(w=>!!w.recognize)')
+    digits=t.evaluate('''async()=>{
+        const worker=await brOCRWorker(),c=document.createElement('canvas');
+        c.width=480;c.height=120;
+        const ctx=c.getContext('2d');
+        ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
+        ctx.fillStyle='black';ctx.font='bold 72px sans-serif';ctx.fillText('12345678',32,85);
+        await worker.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:7});
+        return (await worker.recognize(c)).data.text.trim();
+    }''')
+    assert digits=='12345678',digits
+    print('PASS heroes/ synthetic OCR',digits,flush=True)
     t.goto(base)
     c.set_offline(True)
     t.reload()
